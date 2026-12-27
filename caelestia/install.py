@@ -136,13 +136,16 @@ def at_login(how):
     UNITS.mkdir(parents=True, exist_ok=True)
     (UNITS / "drift-caelestia.service").write_text(f"""[Unit]
 Description=Screen time tab in Caelestia
+# Runs next to the login and never holds it up
+DefaultDependencies=no
 
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 "{KEEP}/install.py" {how}
 
 [Install]
-WantedBy=default.target
+# The second one is for logging in again so soon that the first is still there
+WantedBy=default.target graphical-session-pre.target
 """)
 
 
