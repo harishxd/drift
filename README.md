@@ -25,13 +25,13 @@ Works on Hyprland and X11. Sway support is written but untested. **GNOME and KDE
 
 **Android**: open `Drift.apk` and follow the cards at the top of the app. If Android blocks usage access, open *Settings, Apps, Drift*, tap the three dots and choose *Allow restricted settings*.
 
-**Connect them**: on the laptop choose *Connect phone*. In the phone app choose *Connect laptop* and scan the code. Both must be on the same Wi-Fi. After that they sync by themselves.
+**Connect them**: on the laptop open *Settings* (the sliders button) and choose *Connect phone*. In the phone app open *Settings*, choose *Connect laptop* and scan the code. Both must be on the same Wi-Fi. After that they sync by themselves.
 
 There is no Mac or iPhone version.
 
 ## Ask an AI, for free
 
-**Any AI chat** (ChatGPT, Gemini, Claude, on any plan): press *Copy for AI* on the laptop or *Ask an AI* on the phone, and paste or share it. It is plain text with your day in it.
+**Any AI chat** (ChatGPT, Gemini, Claude, on any plan): press the star button at the top. The laptop copies a text to paste, the phone opens the share menu. It is plain text with your day in it.
 
 **Claude Desktop**: download `drift.mcpb`, then in Claude Desktop open *Settings, Extensions, Advanced settings, Install extension* and pick it. Now ask "What distracted me today?" Claude reads the live data itself. Anthropic's help pages describe desktop extensions as available on the free plan. Drift must be running.
 
@@ -50,7 +50,7 @@ What you send to an AI goes to that AI's company. Nothing is sent until you ask.
 
 ## Good to know
 
-Pages are named by matching the window title to your browser's own history. Unlisted pages show only as "Unlisted page". If a site is in the wrong group, click it in the dashboard and change it.
+Pages are named by matching the window title to your browser's own history. Unlisted pages show only as "Unlisted page". If a site is in the wrong group, click the app in the laptop dashboard and change it.
 
 How it compares with other apps: [docs/comparison.md](docs/comparison.md).
 

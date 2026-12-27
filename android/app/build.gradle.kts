@@ -18,8 +18,8 @@ android {
         applicationId = "app.drift"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     // The dashboard and the rules are the same files the laptop uses.
     sourceSets.getByName("main") { assets.srcDir("../../web") }

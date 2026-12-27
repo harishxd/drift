@@ -25,4 +25,4 @@ Sources: [ActivityWatch comparison](https://activitywatch.net/blog/comparing-tim
 
 ## Design
 
-Ideas worth learning from: [Tai](https://github.com/Planshit/Tai) (icons everywhere, a mark for your usual time, an hour map), Opal (one clear number first) and Zenith (days in a row at a glance). Drift does these, and adds one timeline with laptop, phone and calls under each other.
+Version 1.1 follows the plain style of the usage screens built into phones: the date and one big number first, a week you can tap through, then your apps. Tabs hold the timeline with start and end times, and calls.
