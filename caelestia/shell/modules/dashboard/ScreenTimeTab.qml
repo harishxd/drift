@@ -19,17 +19,26 @@ Item {
     property string pointed // The app under the pointer in the list
     property string picked // The app that was clicked: the week shows only that one
     readonly property string lit: ring.pointed || pointed || picked
-    property var slots: [null, null, null]
+    property var slots: apps.slice(0, 3).map(a => a.name) // Which app has which of the 3 colours
 
     readonly property var day: ScreenTime.days[ScreenTime.days.length - 1 - back] ?? null
     readonly property var apps: (day?.apps ?? []).slice(0, 6)
     readonly property color quiet: Qt.tint(Colours.palette.m3surfaceContainer, Qt.alpha(Colours.palette.m3primary, 0.36))
-    readonly property color accent: picked ? hue(picked) : Colours.palette.m3primary
+    readonly property color accent: slots.includes(picked) ? hue(picked) : Colours.palette.m3primary
     readonly property var litApp: lit ? day?.apps.find(a => a.name === lit) ?? parts.find(p => p.name === lit) ?? ({
             name: lit,
             seconds: 0
         }) : null
-    readonly property var hues: [Colours.palette.m3primary, Colours.palette.m3tertiary, Colours.palette.m3success]
+    // Three colours of the theme that are easy to tell apart: in some themes the first three are nearly the same
+    readonly property var hues: {
+        const p = Colours.palette;
+        const rest = [p.m3tertiary, p.m3success, p.m3secondary, p.term3, p.term5, p.term1, p.term2, p.term6, p.term4];
+        const got = [p.m3primary];
+        const apart = c => Math.min(...got.map(g => Math.sqrt(2 * (c.r - g.r) ** 2 + 4 * (c.g - g.g) ** 2 + 3 * (c.b - g.b) ** 2)));
+        while (got.length < 3)
+            got.push(rest.find(c => apart(c) >= 0.34) ?? rest.reduce((a, b) => apart(b) > apart(a) ? b : a));
+        return got;
+    }
     readonly property var parts: {
         const three = apps.slice(0, 3);
         const sum = three.reduce((s, a) => s + a.seconds, 0);
@@ -106,16 +115,16 @@ Item {
     // An app that stays in the top 3 keeps its colour from one day to the next
     function paint(): void {
         const three = apps.slice(0, 3).map(a => a.name);
-        const next = slots.map(n => three.includes(n) ? n : null);
+        const next = [0, 1, 2].map(i => three.includes(slots[i]) ? slots[i] : null);
         for (const n of three) {
             if (!next.includes(n))
                 next[next.indexOf(null)] = n;
         }
-        slots = next;
+        if (next.some((n, i) => n !== (slots[i] ?? null)))
+            slots = next;
     }
 
     onAppsChanged: paint()
-    Component.onCompleted: paint()
 
     implicitWidth: 1129
     implicitHeight: 440

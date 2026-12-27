@@ -22,12 +22,67 @@ StyledRect {
     readonly property real step: (plot.width - barWidth) / 23
     readonly property int busiest: hours.reduce((best, h, i) => h > (hours[best] ?? 0) ? i : best, 0)
 
+    // Each bar has 4 pieces, given as [from, to] with 1 as a full hour. One animation moves all of
+    // them, because one for each piece makes the panel slow to open.
+    readonly property var goal: {
+        const all = [];
+        for (let h = 0; h < 24; h++) {
+            const used = hours[h] ?? 0;
+            const own = layers.map(l => l.hours?.[h] ?? 0);
+            const sum = own.reduce((s, t) => s + t, 0);
+            // Two apps at the same moment count once in the hour, so they can add up to more
+            const fit = sum > used ? used / sum : 1;
+            let at = 0;
+            for (let i = 0; i < 4; i++) {
+                const size = (i === 3 ? Math.max(0, used - sum) : (own[i] ?? 0) * fit) / 3600;
+                all.push([at, size < 0.045 ? at : at + size]); // Without slivers too thin to see
+                at = all[all.length - 1][1];
+            }
+        }
+        return all;
+    }
+    property var before: []
+    property var after: []
+    property real moved: 1
+    property real dimmed: lit >= 0 ? 1 : 0
+    property real focused: hovered >= 0 ? 1 : 0
+    property int lastLit
+    property int lastHovered
+
     function clock(hour: int): string {
         return Units.twelveHourClock ? `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}` : `${String(hour).padStart(2, "0")}:00`;
     }
 
+    function between(i: int, end: int): real {
+        const to = after[i]?.[end] ?? 0;
+        const from = before[i]?.[end] ?? 0;
+        return from + (to - from) * moved;
+    }
+
+    function move(): void {
+        before = goal.map((_, i) => [between(i, 0), between(i, 1)]);
+        moved = 0;
+        after = goal;
+        mover.restart();
+    }
+
+    onGoalChanged: move()
+    onLitChanged: if (lit >= 0)
+        lastLit = lit
+    onHoveredChanged: if (hovered >= 0)
+        lastHovered = hovered
+
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.extraLarge
+
+    Anim {
+        id: mover
+
+        target: root
+        property: "moved"
+        from: 0
+        to: 1
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -49,86 +104,45 @@ StyledRect {
             Repeater {
                 model: 24
 
-                Item {
-                    id: bar
-
+                // An hour without use is a dot
+                Rectangle {
                     required property int index
-                    readonly property real used: root.hours[index] ?? 0
-                    // From the bottom up: [from, to] in pixels, without slivers too thin to see
-                    readonly property var pieces: {
-                        const px = plot.height / 3600;
-                        const own = root.layers.map(l => l.hours?.[index] ?? 0);
-                        const sum = own.reduce((s, t) => s + t, 0);
-                        // Two apps at the same moment count once in the hour, so they can add up to more
-                        const fit = sum > used ? used / sum : 1;
-                        let at = 0;
-                        const out = own.map((t, i) => {
-                            const size = (i === 3 ? Math.max(0, used - sum) : t * fit) * px;
-                            const piece = [at, size < 4 ? at : at + size];
-                            at = piece[1];
-                            return piece;
-                        });
-                        return out;
-                    }
-                    readonly property real tip: pieces[3]?.[1] ?? 0
 
                     x: Math.round(index * root.step)
+                    y: plot.height - 4
                     width: root.barWidth
-                    height: plot.height
-                    opacity: root.hovered >= 0 && root.hovered !== index ? 0.5 : 1
+                    height: 4
+                    radius: 2
+                    color: root.quiet
+                    opacity: (root.after[index * 4 + 3]?.[1] ?? 0) > 0 ? 0 : index > root.now ? 0.35 : 0.8
+                }
+            }
 
-                    StyledRect {
-                        anchors.bottom: parent.bottom
-                        implicitWidth: parent.width
-                        implicitHeight: 4
-                        radius: 2
-                        color: root.quiet
-                        opacity: bar.tip >= 4 ? 0 : bar.index > root.now ? 0.35 : 0.8
-                    }
+            Repeater {
+                model: 96
 
-                    Repeater {
-                        model: 4
+                Rectangle {
+                    required property int index
+                    readonly property int hour: index >> 2
+                    readonly property int level: index & 3
+                    readonly property var piece: root.after[index] ?? [0, 0]
+                    readonly property bool lowest: piece[0] === 0
+                    readonly property bool highest: piece[1] >= (root.after[index | 3]?.[1] ?? 0)
+                    readonly property real from: root.between(index, 0) * plot.height + (lowest ? 0 : 1)
+                    readonly property real to: root.between(index, 1) * plot.height - (highest ? 0 : 1)
+                    readonly property real round: Math.min(width, height) / 2
 
-                        StyledRect {
-                            required property int index
-                            readonly property var piece: bar.pieces[index] ?? [0, 0]
-                            readonly property bool lowest: piece[0] === 0
-                            readonly property bool highest: piece[1] >= bar.tip
-                            property real from: piece[0] + (lowest ? 0 : 1)
-                            property real to: Math.max(from, piece[1] - (highest ? 0 : 1))
-
-                            y: bar.height - to
-                            implicitWidth: bar.width
-                            implicitHeight: to - from
-                            radius: 1.5
-                            topLeftRadius: highest ? Math.min(width, height) / 2 : 1.5
-                            topRightRadius: topLeftRadius
-                            bottomLeftRadius: lowest ? Math.min(width, height) / 2 : 1.5
-                            bottomRightRadius: bottomLeftRadius
-                            color: root.layers[index]?.colour ?? root.quiet
-                            opacity: bar.tip < 4 || to - from < 1 ? 0 : root.lit >= 0 && root.lit !== index ? 0.3 : 1
-
-                            Behavior on from {
-                                Anim {}
-                            }
-
-                            Behavior on to {
-                                Anim {}
-                            }
-
-                            Behavior on opacity {
-                                Anim {
-                                    type: Anim.DefaultEffects
-                                }
-                            }
-                        }
-                    }
-
-                    Behavior on opacity {
-                        Anim {
-                            type: Anim.DefaultEffects
-                        }
-                    }
+                    x: Math.round(hour * root.step)
+                    y: plot.height - to
+                    width: root.barWidth
+                    height: Math.max(0, to - from)
+                    visible: height > 0.5
+                    topLeftRadius: highest ? round : 1.5
+                    topRightRadius: highest ? round : 1.5
+                    bottomLeftRadius: lowest ? round : 1.5
+                    bottomRightRadius: lowest ? round : 1.5
+                    color: root.layers[level]?.colour ?? root.quiet
+                    opacity: (level === root.lastLit ? 1 : 1 - 0.7 * root.dimmed) * (hour === root.lastHovered ? 1 : 1 - 0.5 * root.focused)
                 }
             }
         }
@@ -168,6 +182,18 @@ StyledRect {
         onHoveredChanged: {
             if (!hovered)
                 root.hovered = -1;
+        }
+    }
+
+    Behavior on dimmed {
+        Anim {
+            type: Anim.DefaultEffects
+        }
+    }
+
+    Behavior on focused {
+        Anim {
+            type: Anim.DefaultEffects
         }
     }
 }
