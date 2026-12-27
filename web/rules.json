@@ -115,6 +115,7 @@
  "learning": "\\b(lecture|tutorial|course|module|unit \\d|explained|chapter|class \\d+|full course|one shot|leetcode|dsa|algorithm|data structures?|python|java|javascript|c\\+\\+|sql|postgres|linux|arduino|esp32|microcontroller|engineering|calculus|maths?|mathematics|physics|chemistry|electronics|programming|nptel|mit ocw|how to (build|code|make|solve))\\b",
  "music": "(\\blyrics?\\b|official (audio|video|music)|\\bsongs?\\b|\\blo-?fi\\b|slowed|reverb|\\bost\\b|full album|playlist)",
  "packages": {
+  "com.google.android.googlequicksearchbox": "other",
   "com.instagram.": "drift",
   "com.google.android.youtube": "drift",
   "com.twitter.android": "drift",

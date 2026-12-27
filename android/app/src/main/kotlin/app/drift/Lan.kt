@@ -1,8 +1,6 @@
 package app.drift
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -94,15 +92,12 @@ object Lan {
         unseal(code, "laptop", ByteArray(n).also { input.readFully(it) }, msg.copyOfRange(0, 16))
     }
 
-    /** Sends phone.json and saves the laptop's file. Returns true if it worked. Not on mobile data. */
+    /** Sends phone.json and saves the laptop's file. Returns true if it worked. */
     fun sync(c: Context): Boolean {
         val code = prefs(c).getString("code", null) ?: return false
-        val net = c.getSystemService(ConnectivityManager::class.java)
-        val caps = net.getNetworkCapabilities(net.activeNetwork)
-        val hotspot = caps == null || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)      // the laptop may be using this phone's hotspot
         val mine = Usage.read(c, "phone.json") ?: return false
         val zipped = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(mine.toByteArray()) } }.toByteArray()
-        val known = if (hotspot) emptyList() else listOf(prefs(c).getString("last", "")!!) + prefs(c).getString("hosts", "")!!.split(",")
+        val known = listOf(prefs(c).getString("last", "")!!) + prefs(c).getString("hosts", "")!!.split(",")
         for (host in known.filter(String::isNotEmpty).distinct().asSequence() + sequence { yieldAll(find(code)) }) {
             val text = runCatching { GZIPInputStream(ByteArrayInputStream(swap(host, code, zipped))).bufferedReader().readText() }.getOrNull() ?: continue
             if (runCatching { JSONObject(text).getInt("v") }.getOrNull() != 1) continue
