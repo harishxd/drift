@@ -52,6 +52,8 @@ What you send to an AI goes to that AI's company. Nothing is sent until you ask.
 
 Pages are named by matching the window title to your browser's own history. Unlisted pages show only as "Unlisted page". If a site is in the wrong group, click the app in the laptop dashboard and change it.
 
+How it all works, in plain English: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
+
 How it compares with other apps: [docs/comparison.md](docs/comparison.md).
 
 Tests: `python3 -m unittest tests/test_drift.py`. Android build: `cd android && ./gradlew assembleRelease` (JDK 17).
