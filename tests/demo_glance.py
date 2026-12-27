@@ -24,6 +24,6 @@ with tempfile.TemporaryDirectory() as tmp:
     db.put(c, "phone_updated", demo["phone"]["updated"])
     g = report.glance(c)
     c.close()
-shown = {a["name"] for d in g["days"] for a in d["apps"]}
+shown = {a["name"] for v in (g, *g["by_device"].values()) for d in v["days"] for a in d["apps"]}
 pics = {n: picture(Path(sys.argv[1]), n) for n in shown} if len(sys.argv) > 1 else {}
 print(json.dumps({**g, "icons": {n: p for n, p in pics.items() if p}, "recording": True}))

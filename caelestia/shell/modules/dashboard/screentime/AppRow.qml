@@ -58,6 +58,7 @@ Item {
             }
 
             MaterialIcon {
+                visible: ScreenTime.device === "both"
                 text: root.app.device === "both" ? "devices" : root.app.device === "phone" ? "smartphone" : "laptop_windows"
                 color: Colours.palette.m3outline
                 fontStyle: Tokens.font.icon.builders.small.scale(0.85).build()

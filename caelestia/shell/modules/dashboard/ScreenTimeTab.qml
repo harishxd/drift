@@ -22,7 +22,11 @@ Item {
     readonly property string lit: ring.pointed || pointed || picked
     property var slots: apps.slice(0, 3).map(a => a.name) // Which app has which of the 3 colours
 
-    readonly property var day: ScreenTime.days[ScreenTime.days.length - 1 - back] ?? null
+    readonly property var day: ScreenTime.days[ScreenTime.days.length - 1 - back] ?? null // Of the chosen device
+    readonly property var whole: ScreenTime.views.both?.days[ScreenTime.days.length - 1 - back] ?? null // Of both devices
+    readonly property string device: ScreenTime.device
+    readonly property bool unknown: day?.total === null // The device was not recorded yet
+    readonly property bool noPhone: unknown && device === "phone" && !ScreenTime.phoneAt
     readonly property var apps: (day?.apps ?? []).slice(0, 6)
     readonly property color quiet: Qt.tint(Colours.palette.m3surfaceContainer, Qt.alpha(Colours.palette.m3primary, 0.36))
     readonly property color accent: slots.includes(picked) ? hue(picked) : Colours.palette.m3primary
@@ -63,8 +67,8 @@ Item {
     readonly property var note: {
         const today = back === 0;
         const delta = (day?.total ?? 0) - (day?.usual ?? 0);
-        const twice = (day?.phone ?? 0) + (day?.laptop ?? 0) - (day?.total ?? 0);
-        if (!day)
+        const twice = device === "both" ? (day?.phone ?? 0) + (day?.laptop ?? 0) - (day?.total ?? 0) : 0;
+        if (!day || unknown)
             return {
                 text: ""
             };
@@ -72,15 +76,15 @@ Item {
             return {
                 text: `${Math.round(litApp.seconds / Math.max(1, day.total) * 100)}% of the day`
             };
-        if (today && !ScreenTime.recording)
+        if (today && device !== "phone" && !ScreenTime.recording)
             return {
                 text: "Laptop not recording",
                 colour: Colours.palette.m3error
             };
         // With hours missing, a comparison would only mislead
-        if (today && ScreenTime.phoneLate)
+        if (today && device !== "laptop" && ScreenTime.phoneLate)
             return {
-                text: `Phone until ${new Date(ScreenTime.phoneAt * 1000).toLocaleTimeString(Qt.locale(), Units.twelveHourClock ? "h:mm AP" : "hh:mm")}`
+                text: `Mobile until ${new Date(ScreenTime.phoneAt * 1000).toLocaleTimeString(Qt.locale(), Units.twelveHourClock ? "h:mm AP" : "hh:mm")}`
             };
         if (day.usual_days)
             return Math.abs(delta) < 300 ? {
@@ -108,9 +112,10 @@ Item {
         return day?.apps.find(a => a.name === name)?.hours ?? null;
     }
 
-    // A day before the device was recorded has no time, not zero time
-    function used(seconds: var): string {
-        return typeof seconds === "number" ? ScreenTime.format(seconds) : "–";
+    function show(device: string): void {
+        ScreenTime.device = device;
+        if (!ScreenTime.days.some(d => d.apps.some(a => a.name === picked)))
+            picked = ""; // That app is only on the other device
     }
 
     // An app that stays in the top 3 keeps its colour from one day to the next
@@ -230,41 +235,24 @@ Item {
                         BigTime {
                             Layout.alignment: Qt.AlignHCenter
                             seconds: root.litApp?.seconds ?? root.day?.total ?? 0
+                            unknown: root.unknown
                             size: 40
                         }
 
+                        // Always there, so that the number stays in its place
                         StyledText {
                             Layout.alignment: Qt.AlignHCenter
-                            visible: text
-                            text: root.note.text
+                            text: root.note.text || " "
                             color: root.note.colour ?? Colours.palette.m3onSurfaceVariant
                             font: Tokens.font.label.builders.small.weight(Font.Medium).build()
                         }
                     }
                 }
 
-                RowLayout {
+                DeviceSwitch {
                     Layout.fillWidth: true
-                    spacing: 0
-                    opacity: ScreenTime.loaded ? 1 : 0
-
-                    Stat {
-                        icon: "smartphone"
-                        value: root.used(root.day?.phone)
-                        label: "Phone"
-                    }
-
-                    Stat {
-                        icon: "laptop_windows"
-                        value: root.used(root.day?.laptop)
-                        label: "Laptop"
-                    }
-
-                    Stat {
-                        icon: "lock_open"
-                        value: root.day?.unlocks ?? 0
-                        label: "Unlocks"
-                    }
+                    day: root.whole
+                    onChosen: device => root.show(device)
                 }
             }
         }
@@ -285,7 +273,7 @@ Item {
                 CardTitle {
                     icon: "apps"
                     text: "Most used"
-                    note: open.hovered ? "Open Drift" : ""
+                    note: open.hovered ? "Open Drift" : root.day?.unlocks ? `${root.day.unlocks} unlocks` : ""
 
                     SmallButton {
                         id: open
@@ -332,8 +320,9 @@ Item {
             Notice {
                 anchors.centerIn: parent
                 visible: root.day && !root.apps.length
-                icon: "bedtime"
-                title: root.back === 0 ? "Nothing yet today" : "Nothing on this day"
+                icon: root.unknown ? "history_toggle_off" : "bedtime"
+                title: root.noPhone ? "No mobile connected" : root.unknown ? "Not recorded yet" : root.back === 0 ? "Nothing yet today" : "Nothing on this day"
+                text: root.noPhone ? "Open Drift, go to Settings\nand choose Connect phone." : root.unknown ? `Drift was not on the ${root.device === "phone" ? "mobile" : "laptop"} on this day.` : ""
             }
         }
 

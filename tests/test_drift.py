@@ -184,6 +184,37 @@ class Reports(Base):
         self.assertEqual((g["days"][-1]["total"], g["average"]), (0, 6000))
         self.assertEqual((g["days"][-1]["laptop"], g["days"][0]["laptop"]), (0, None))      # unused, and not recorded yet
 
+    def test_glance_at_one_device(self):
+        self.add("laptop", NOON + 1800, 60, "WhatsApp", "chat")
+        self.add("phone", NOON + 3600, 60, "WhatsApp", "chat")
+        self.add("phone", NOON + 7200, 10, "Instagram", "drift")
+        g = report.glance(self.c, NOON + 86400)
+        phone, laptop = (g["by_device"][d]["days"] for d in ("phone", "laptop"))
+        self.assertEqual([(a["name"], a["device"], a["seconds"]) for a in phone[-2]["apps"]], [("WhatsApp", "phone", 3600), ("Instagram", "phone", 600)])
+        self.assertEqual([(a["name"], a["device"], a["seconds"]) for a in laptop[-2]["apps"]], [("WhatsApp", "laptop", 3600)])
+        self.assertEqual((phone[-2]["total"], phone[-2]["hours"][12:15]), (4200, [0, 3600, 600]))
+        self.assertEqual((laptop[-2]["total"], laptop[-2]["hours"][12:15]), (3600, [1800, 1800, 0]))
+        self.assertEqual([g["by_device"][d]["average"] for d in ("phone", "laptop")], [4200, 3600])
+        self.assertEqual((laptop[-1]["total"], laptop[0]["total"]), (0, None))      # unused, and not recorded yet
+        for d in ("phone", "laptop"):
+            self.assertEqual([x[d] for x in g["days"]], [x["total"] for x in g["by_device"][d]["days"]])
+        self.assertNotIn("unlocks", laptop[-2])
+
+    def test_average_leaves_today_out(self):
+        self.add("phone", db.day_start(0), 10, "Instagram", "drift")
+        now = db.day_start(0) + 3600
+        self.assertEqual(report.glance(self.c, now)["average"], 600)      # nothing else to go by
+        self.add("phone", NOON, 60, "Instagram", "drift")
+        self.assertEqual(report.glance(self.c, now)["average"], 3600)
+
+    def test_only_a_laptop(self):
+        for i in (-3, -2, -1):
+            self.add("laptop", db.day_start(i) + 3600, 30, "Terminal", "focus")
+        g = report.glance(self.c, db.day_start(0) + 7200)
+        self.assertEqual(g["days"], [dict(d, phone=None, laptop=d["total"], unlocks=0, total=d["total"] or 0) for d in g["by_device"]["laptop"]["days"]])
+        self.assertEqual({d["total"] for d in g["by_device"]["phone"]["days"]}, {None})
+        self.assertEqual(g["days"][-1]["usual_days"], 2)
+
     def test_usual_is_the_same_part_of_earlier_days(self):
         for i, minutes in ((-4, 30), (-3, 60), (-2, 120), (0, 10)):
             self.add("phone", db.day_start(i) + 3600, minutes, "Instagram", "drift")

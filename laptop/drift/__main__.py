@@ -28,7 +28,7 @@ def main():
         from drift import config, icons, sync
         g = report.glance(db.connect())
         pics = {**(sync.load_phone() or {}).get("icons", {}), **icons.known()}
-        g["icons"] = {n: pics[n] for d in g["days"] for n in (a["name"] for a in d["apps"]) if pics.get(n)}
+        g["icons"] = {a["name"]: pics[a["name"]] for v in (g, *g["by_device"].values()) for d in v["days"] for a in d["apps"] if pics.get(a["name"])}
         with socket.socket() as s:
             s.settimeout(0.5)
             g["recording"] = s.connect_ex(("127.0.0.1", config.PORT)) == 0

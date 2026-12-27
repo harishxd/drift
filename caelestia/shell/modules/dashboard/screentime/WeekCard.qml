@@ -19,9 +19,14 @@ StyledRect {
     property int pointed: -1 // The day under the pointer, from the left
     readonly property int told: pointed >= 0 ? pointed : 6 - back // Only one time is shown, or two could touch
     readonly property int inset: 7 // Room for the time over the first and last bar
-    readonly property var times: ScreenTime.days.map(d => app ? d.apps.find(a => a.name === app)?.seconds ?? 0 : d.total)
+    readonly property var times: ScreenTime.days.map(d => app && d.total !== null ? d.apps.find(a => a.name === app)?.seconds ?? 0 : d.total)
     readonly property real biggest: Math.max(app ? 600 : 3600, ...times)
-    readonly property real average: app ? times.reduce((s, t) => s + t, 0) / Math.max(1, times.length) : ScreenTime.average
+    readonly property real average: {
+        if (!app)
+            return ScreenTime.average;
+        const past = times.slice(0, -1).filter(t => t !== null); // Today is not over
+        return past.length ? past.reduce((s, t) => s + t, 0) / past.length : times[times.length - 1] ?? 0;
+    }
 
     signal picked(back: int)
     signal closed
@@ -103,7 +108,7 @@ StyledRect {
 
                         required property int index
                         readonly property int back: 6 - index
-                        readonly property real time: root.times[index] ?? 0
+                        readonly property var time: root.times[index] ?? null
                         readonly property bool current: root.back === back
                         readonly property real tall: Math.max(8, plot.room * time / root.biggest)
                         readonly property real textWidth: label.implicitWidth
@@ -121,6 +126,7 @@ StyledRect {
                             implicitHeight: root.open ? column.tall : 8
                             radius: Math.min(width / 2, Tokens.rounding.medium)
                             color: column.current ? root.accent : root.pointed === column.index ? Colours.palette.m3secondary : root.quiet
+                            opacity: column.time === null ? 0.4 : 1 // Not recorded is not the same as not used
 
                             Behavior on implicitHeight {
                                 Anim {}
@@ -133,7 +139,7 @@ StyledRect {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: bar.top
                             anchors.bottomMargin: 3
-                            text: ScreenTime.format(column.time)
+                            text: ScreenTime.loaded ? ScreenTime.format(column.time) : ""
                             color: column.current ? root.accent : Colours.palette.m3onSurface
                             font: Tokens.font.label.medium
                             opacity: root.told === column.index ? 1 : 0

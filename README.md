@@ -37,11 +37,11 @@ If your Linux desktop uses the [Caelestia shell](https://github.com/caelestia-do
 
 *(Made-up data.)*
 
-Install Drift first, then run `python3 caelestia/install.py`, log out and log in again. Point at an app to see when you used it, click it to see its week, and click a day to look at that day.
+Install Drift first, then run `python3 caelestia/install.py`, log out and log in again. The three buttons under the ring show both devices together, only the mobile, or only the laptop. Point at an app to see when you used it, click it to see its week, and click a day to look at that day.
 
 Caelestia's own files are not changed. When Caelestia is updated the tab is put in again by itself, and if it doesn't fit the new version you get the normal panel back. Take it out with `python3 caelestia/install.py --remove`. Tested with Caelestia 2.5.0.
 
-For other bars and widgets, `drift glance` prints the last 7 days as JSON.
+For other bars and widgets, `drift glance` prints the last 7 days as JSON: both devices together, and each of them alone.
 
 ## Ask an AI, for free
 

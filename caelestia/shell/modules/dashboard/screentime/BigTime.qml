@@ -8,6 +8,7 @@ Row {
     id: root
 
     property real seconds
+    property bool unknown
     property color colour: Colours.palette.m3onSurface
     property real size: 38
 
@@ -36,11 +37,11 @@ Row {
         id: last
 
         visible: !root.long || root.minutes % 60
-        text: root.seconds > 0 && !root.minutes ? "<1" : root.minutes % 60
+        text: root.unknown ? "–" : root.seconds > 0 && !root.minutes ? "<1" : root.minutes % 60
     }
 
     Unit {
-        visible: last.visible
+        visible: last.visible && !root.unknown
         text: "m"
     }
 

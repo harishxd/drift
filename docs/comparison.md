@@ -36,4 +36,4 @@ Compared with other screen time panels for Linux desktops, from their pages, pic
 - [advanced-digital-wellbeing](https://github.com/pnedyalkov91/advanced-digital-wellbeing) for KDE: daily goals and a timer for each app.
 - [omacale](https://github.com/AyushKr2003/omacale): the same Caelestia look, for study time.
 
-None of the ones we opened show phone time. Drift's tab adds the phone, your app icons on the ring, and the hours in the colours of your top 3 apps. It has no goals, timers or year view in the panel. The full dashboard is one click away.
+None of the ones we opened show phone time. Drift's tab adds the phone, with the laptop or by itself, your app icons on the ring, and the hours in the colours of your top 3 apps. It has no goals, timers or year view in the panel. The full dashboard is one click away.

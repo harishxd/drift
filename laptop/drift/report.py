@@ -103,44 +103,53 @@ def by_hour(s, e):
 
 
 def glance(c, now=None, days=7, top=6):
-    """The last days in one small answer, for desktop widgets."""
+    """The last days in one small answer, for desktop widgets: laptop and phone together, and each of them alone."""
     now = now or time.time()
-    # A day is only a fair comparison if every device was already being recorded when it began.
     first = dict(c.execute("SELECT device,min(start) FROM spans WHERE kind!='media' GROUP BY device"))
-    fair = max(first.values(), default=now)
     load = {}
     for i in range(-2 * days + 1, 1):
         a = db.day_start(i, now)
         load[i] = a, min(next_day(a), now), rows(c, a, min(next_day(a), now))
-    out = []
-    for i in range(1 - days, 1):
-        a, b, data = load[i]
-        dev, apps, hours, last = {"phone": 0.0, "laptop": 0.0}, {}, [0.0] * 24, a
-        for d, s, e, _, name, *_ in data:
-            dev[d] += e - s
-            n = apps.setdefault(name, {"name": name, "device": d, "seconds": 0.0, "hours": [0.0] * 24})
-            n["seconds"] += e - s
-            if n["device"] != d:
-                n["device"] = "both"
-            for h, sec in by_hour(s, e):
-                n["hours"][h] += sec
-            for h, sec in by_hour(max(s, last), e):      # laptop and phone in use together count once
-                hours[h] += sec
-            last = max(e, last)
-        # "Usual" stops at the same time of day, so a morning is never compared with whole days.
-        past = [union((s, min(e, p + b - a)) for _, s, e, *_ in r if s < p + b - a)
-                for p, _, r in (load[j] for j in range(i - days, i)) if p >= fair]
-        out.append({"start": round(a), "total": round(union((r[1], r[2]) for r in data)),
-                    **{k: round(v) if first.get(k, b) < b else None for k, v in dev.items()},      # None: not recorded yet
-                    "usual": round(sum(past) / len(past)) if past else None, "usual_days": len(past),
-                    "unlocks": c.execute("SELECT count(*) FROM unlocks WHERE t>=? AND t<?", (a, b)).fetchone()[0], "hours": [round(h) for h in hours],
-                    "apps": [dict(n, seconds=round(n["seconds"]), hours=[round(h) for h in n["hours"]]) for n in sorted(apps.values(), key=lambda n: -n["seconds"])]})
-    # Every app that is near the top on one of the days, on all of them: enough to show one app's week.
-    keep = {n["name"] for d in out for n in d["apps"][:top]}
-    for d in out:
-        d["apps"] = [n for n in d["apps"] if n["name"] in keep]
-    used = [d["total"] for d in out if d["total"] > 300]
-    return {"v": 1, "now": round(now), "average": round(sum(used) / len(used)) if used else 0, "phone_at": int(db.get(c, "phone_updated", 0)), "days": out}
+
+    def view(*devices):
+        # A day is only a fair comparison if every device was already being recorded when it began.
+        fair = max((first[d] for d in devices if d in first), default=now)
+        out = []
+        for i in range(1 - days, 1):
+            a, b, data = load[i]
+            data = [r for r in data if r[0] in devices]
+            apps, hours, last = {}, [0.0] * 24, a
+            for d, s, e, _, name, *_ in data:
+                n = apps.setdefault(name, {"name": name, "device": d, "seconds": 0.0, "hours": [0.0] * 24})
+                n["seconds"] += e - s
+                if n["device"] != d:
+                    n["device"] = "both"
+                for h, sec in by_hour(s, e):
+                    n["hours"][h] += sec
+                for h, sec in by_hour(max(s, last), e):      # laptop and phone in use together count once
+                    hours[h] += sec
+                last = max(e, last)
+            # "Usual" stops at the same time of day, so a morning is never compared with whole days.
+            past = [union((s, min(e, p + b - a)) for d, s, e, *_ in r if d in devices and s < p + b - a)
+                    for p, _, r in (load[j] for j in range(i - days, i)) if p >= fair]
+            recorded = len(devices) > 1 or first.get(devices[0], b) < b
+            out.append({"start": round(a), "total": round(union((r[1], r[2]) for r in data)) if recorded else None,      # None: not recorded yet
+                        "usual": round(sum(past) / len(past)) if past else None, "usual_days": len(past), "hours": [round(h) for h in hours],
+                        "apps": [dict(n, seconds=round(n["seconds"]), hours=[round(h) for h in n["hours"]]) for n in sorted(apps.values(), key=lambda n: -n["seconds"])]})
+        # Every app that is near the top on one of the days, on all of them: enough to show one app's week.
+        keep = {n["name"] for d in out for n in d["apps"][:top]}
+        for d in out:
+            d["apps"] = [n for n in d["apps"] if n["name"] in keep]
+        # Today is not over, so it only counts while there is nothing else.
+        used = [d["total"] for d in out[:-1] if (d["total"] or 0) > 300] or [out[-1]["total"] or 0]
+        return {"average": round(sum(used) / len(used)), "days": out}
+
+    both, alone = view("laptop", "phone"), {d: view(d) for d in ("phone", "laptop")}
+    for i, day in enumerate(both["days"]):
+        a, b, _ = load[i + 1 - days]
+        day.update({d: alone[d]["days"][i]["total"] for d in alone})
+        day["unlocks"] = alone["phone"]["days"][i]["unlocks"] = c.execute("SELECT count(*) FROM unlocks WHERE t>=? AND t<?", (a, b)).fetchone()[0]
+    return {"v": 1, "now": round(now), "phone_at": int(db.get(c, "phone_updated", 0)), **both, "by_device": alone}
 
 
 def calls(c, a, b):
