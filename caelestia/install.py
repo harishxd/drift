@@ -6,8 +6,11 @@
 
 Caelestia itself is not changed. It looks in ~/.config/quickshell/caelestia before /etc/xdg, so this makes a
 copy there with the tab added. When Caelestia is updated, the copy is made again. If the tab does not fit the
-new version, the copy is deleted and you have the normal shell back, with Weather."""
-import hashlib, os, shutil, subprocess, sys, time
+new version, the copy is deleted and you have the normal shell back, with Weather.
+
+A bar that is running is left alone, so everything here shows at the next login. Commands like "caelestia shell -r"
+find the bar by its folder: if that changed under a running bar, they would start a second one on top of it."""
+import hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -48,6 +51,15 @@ def ours():
     return not COPY.is_symlink() and (COPY / MARK).is_file()
 
 
+def in_use(folder):
+    """Whether a bar is running from this folder"""
+    try:
+        out = subprocess.run(["qs", "-p", str(folder), "list", "-j", "--any-display"], capture_output=True, text=True, timeout=10).stdout
+        return bool(json.loads(out))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False      # it says so in words, or there is no Quickshell
+
+
 def drop():
     if ours():
         shutil.rmtree(COPY)
@@ -79,7 +91,7 @@ def build(shell, new):
     (new / PANEL).write_text(text, encoding="utf-8")
 
 
-def renew():
+def renew(only_try=False):
     """Makes the copy, unless it is already right"""
     while LOCK.exists():      # an update is still putting files in place
         time.sleep(1)
@@ -99,13 +111,17 @@ def renew():
         (new / MARK).write_text(now)
     except (OSError, ValueError) as problem:
         shutil.rmtree(new, ignore_errors=True)
-        drop()      # the normal shell is always better than an old copy
+        if not in_use(COPY):      # if it is, the next login does this
+            drop()      # the normal shell is always better than an old copy
         say = f"The screen time tab does not fit this version of Caelestia: {problem}. The normal shell is used."
         try:
             subprocess.run(["notify-send", "-a", "Drift", "Screen time tab", say], timeout=10)
         except (OSError, subprocess.SubprocessError):
             pass
         sys.exit(say)
+    if only_try:
+        shutil.rmtree(new)
+        return
     if ours():
         COPY.rename(old)
     new.rename(COPY)
@@ -114,6 +130,20 @@ def renew():
 
 def systemctl(*args):
     subprocess.run(["systemctl", "--user", *args], check=False)
+
+
+def at_login(how):
+    UNITS.mkdir(parents=True, exist_ok=True)
+    (UNITS / "drift-caelestia.service").write_text(f"""[Unit]
+Description=Screen time tab in Caelestia
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 "{KEEP}/install.py" {how}
+
+[Install]
+WantedBy=default.target
+""")
 
 
 def install():
@@ -127,18 +157,8 @@ def install():
         shutil.rmtree(KEEP, ignore_errors=True)
         shutil.copytree(HERE, KEEP, ignore=shutil.ignore_patterns("__pycache__"))
         HERE = KEEP
-    renew()
-    UNITS.mkdir(parents=True, exist_ok=True)
-    (UNITS / "drift-caelestia.service").write_text(f"""[Unit]
-Description=Screen time tab in Caelestia
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/python3 "{KEEP}/install.py" --renew
-
-[Install]
-WantedBy=default.target
-""")
+    renew(only_try=in_use(shell))
+    at_login("--renew")
     (UNITS / "drift-caelestia.path").write_text(f"""[Unit]
 Description=Renew the screen time tab when Caelestia is updated
 
@@ -152,17 +172,21 @@ WantedBy=default.target
     systemctl("daemon-reload")
     systemctl("enable", "-q", "drift-caelestia.service")
     systemctl("enable", "-q", "--now", "drift-caelestia.path")
-    print("The Screen time tab is in. Log out and in again to see it.")
+    print("Done. The Screen time tab is there the next time you log in.")
 
 
 def remove():
-    systemctl("disable", "-q", "--now", "drift-caelestia.path", "drift-caelestia.service")
-    for n in ("drift-caelestia.path", "drift-caelestia.service"):
-        (UNITS / n).unlink(missing_ok=True)
+    systemctl("disable", "-q", "--now", "drift-caelestia.path")
+    if ours() and in_use(COPY):
+        at_login("--remove")
+    else:
+        drop()
+        shutil.rmtree(KEEP, ignore_errors=True)
+        systemctl("disable", "-q", "drift-caelestia.service")      # not --now: at login this is that service
+        for n in ("drift-caelestia.path", "drift-caelestia.service"):
+            (UNITS / n).unlink(missing_ok=True)
     systemctl("daemon-reload")
-    drop()
-    shutil.rmtree(KEEP, ignore_errors=True)
-    print("The Screen time tab is out. Log out and in again to have Weather back.")
+    print("Done. Weather is back the next time you log in.")
 
 
 if __name__ == "__main__":

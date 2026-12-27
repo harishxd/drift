@@ -26,6 +26,14 @@ class Installer(unittest.TestCase):
             (t / "bin" / n).chmod(0o755)
         self.env = {"HOME": str(t / "home"), "PATH": f"{t}/bin:/usr/bin:/bin", "XDG_CONFIG_DIRS": str(t / "xdg"), "DRIFT_PACMAN_LOCK": str(t / "lock")}
 
+    def bar_runs_from(self, folder=None):
+        """A stand-in for qs, that knows one running bar"""
+        (self.t / "bin/qs").write_text(f"""#!/bin/sh
+[ "$1 $3 $4" = "-p list -j" ] || exit 1
+[ "$2" = "{folder}" ] && echo '[{{"pid": 1}}]' || echo 'No running instances for "'$2'"'
+""")
+        (self.t / "bin/qs").chmod(0o755)
+
     def run_it(self, *args, script=SCRIPT):
         return subprocess.run([sys.executable, str(script), *args], env=self.env, capture_output=True, text=True, timeout=30)
 
@@ -40,6 +48,32 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.run_it("--remove").returncode, 0)
         self.assertFalse(self.copy.exists())
         self.assertEqual([p for p in (self.t / "home").rglob("*") if p.is_file()], [])
+
+    def test_a_running_bar_is_left_alone(self):
+        service, kept = self.t / "home/.config/systemd/user/drift-caelestia.service", self.t / "home/.local/share/drift/caelestia/install.py"
+        login = lambda: self.run_it(service.read_text().split('install.py" ')[1].split()[0], script=kept)      # what the service does
+        self.bar_runs_from(self.stock)
+        self.assertEqual(self.run_it().returncode, 0)
+        self.assertEqual(list(self.copy.parent.iterdir()), [])
+        self.bar_runs_from(None)
+        self.assertEqual(login().returncode, 0)
+        self.assertIn("Screen time", (self.copy / tab.PANEL).read_text())
+        self.bar_runs_from(self.copy)
+        self.assertEqual(self.run_it("--remove").returncode, 0)
+        self.assertTrue((self.copy / "shell.qml").exists())
+        self.bar_runs_from(None)
+        self.assertEqual(login().returncode, 0)
+        self.assertEqual([p for p in (self.t / "home").rglob("*") if p.is_file()], [])
+
+    def test_a_running_bar_keeps_its_files_when_the_tab_no_longer_fits(self):
+        self.run_it()
+        self.bar_runs_from(self.copy)
+        (self.stock / tab.PANEL).write_text("Item {}\n")
+        self.assertNotEqual(self.run_it("--renew").returncode, 0)
+        self.assertTrue((self.copy / "shell.qml").exists())
+        self.bar_runs_from(None)      # the next login
+        self.assertNotEqual(self.run_it("--renew").returncode, 0)
+        self.assertFalse(self.copy.exists())
 
     def test_renewed_only_after_an_update(self):
         self.run_it()
