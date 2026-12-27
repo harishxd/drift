@@ -1,6 +1,6 @@
 """Phone file in, laptop file out, and a summary for Claude in the cloud."""
 import json, subprocess, time
-from . import config, db, report
+from . import config, db, icons, report
 
 DAYS = 30
 
@@ -19,8 +19,8 @@ def export(c, days=DAYS, now=None):
             out.append([round(s), round(e) - round(s), n, t])
     for _, s, e, _, name, *_ , title in report.rows(c, detail, now + 1, "laptop", ("media",)):
         media.append([round(s), round(e - s), titles.setdefault(title, len(titles))])
-    r = config.rules()
-    return {"v": 1, "device": "laptop", "name": "Laptop", "updated": round(now), "names": [list(k) for k in names],
+    r, pics = config.rules(), icons.known()
+    return {"v": 1, "device": "laptop", "icons": {k[0]: pics[k[0]] for k in names if pics.get(k[0])}, "name": "Laptop", "updated": round(now), "names": [list(k) for k in names],
             "titles": list(titles), "spans": out, "media": media, "goals": r["goals"], "categories": r["names"]}
 
 

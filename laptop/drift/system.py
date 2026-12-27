@@ -139,6 +139,8 @@ class X11(Polled):
 
 
 class Windows(Polled):
+    path = ""
+
     def __init__(self, idle_after):
         from ctypes import wintypes as w
         self.after = idle_after * 1000
@@ -168,6 +170,7 @@ class Windows(Polled):
         if proc:
             path, size = ctypes.create_unicode_buffer(1024), self.w.DWORD(1024)
             if self.k.QueryFullProcessImageNameW(proc, 0, path, ctypes.byref(size)):
+                self.path = path.value
                 name = path.value.rsplit("\\", 1)[-1].rsplit(".", 1)[0]
             self.k.CloseHandle(proc)
         if name in ("LockApp", "LogonUI"):

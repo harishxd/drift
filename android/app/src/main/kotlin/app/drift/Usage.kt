@@ -10,11 +10,15 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.util.Base64
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Process
 import android.provider.CallLog
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Calendar
 
@@ -121,6 +125,10 @@ object Usage {
         val index = HashMap<String, Int>()
         val names = JSONArray(); val spans = JSONArray(); val unlocks = JSONArray()
         val rules = Rules(c)
+        val icons = JSONObject()
+        db.rawQuery("SELECT pkg FROM sessions GROUP BY pkg ORDER BY sum(end-start) DESC LIMIT 45", null).use {
+            while (it.moveToNext()) icon(c, it.getString(0))?.let { pic -> icons.put(label(c, it.getString(0)), pic) }
+        }
         db.rawQuery("SELECT start,end,pkg FROM sessions ORDER BY start", null).use {
             while (it.moveToNext()) {
                 val label = label(c, it.getString(2))
@@ -130,12 +138,26 @@ object Usage {
         }
         db.rawQuery("SELECT t FROM unlocks ORDER BY t", null).use { while (it.moveToNext()) unlocks.put(it.getLong(0) / 1000) }
         return JSONObject().put("v", 1).put("device", "phone").put("name", "Phone").put("updated", now / 1000).put("goals", rules.goals)
-            .put("names", names).put("spans", spans).put("unlocks", unlocks).put("calls", calls(c))
+            .put("icons", icons).put("names", names).put("spans", spans).put("unlocks", unlocks).put("calls", calls(c))
     }
 
     private fun label(c: Context, pkg: String): String = runCatching {
         c.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() }
     }.getOrDefault(pkg)
+
+    /** A small picture of the app, made once and kept. */
+    private fun icon(c: Context, pkg: String): String? = runCatching {
+        val f = File(File(c.cacheDir, "icons").apply { mkdirs() }, "$pkg.txt")
+        if (!f.exists()) {
+            val size = 72
+            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            c.packageManager.getApplicationIcon(pkg).run { setBounds(0, 0, size, size); draw(Canvas(b)) }
+            val out = ByteArrayOutputStream()
+            @Suppress("DEPRECATION") b.compress(Bitmap.CompressFormat.WEBP, 82, out)
+            f.writeText("data:image/webp;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+        }
+        f.readText()
+    }.getOrNull()
 
     /** Names come from the contacts saved in the call log. Numbers never leave the phone. */
     private fun calls(c: Context): JSONArray {

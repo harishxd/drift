@@ -1,6 +1,6 @@
 """The background program: watches the active window, writes spans, warns, syncs."""
 import re, signal, subprocess, sys, threading, time
-from . import browser, config, db, pair, report, sync, system
+from . import browser, config, db, icons, pair, report, sync, system
 
 TICK, SAVE, IDLE_AFTER, WATCH_MAX = 5, 15, 180, 90 * 60
 EXPORT, CLOUD = 300, 1800
@@ -144,6 +144,7 @@ def background(stop):
         now = time.time()
         try:
             sync.import_phone(c)
+            icons.learn(c)
             if now - last_out >= EXPORT:
                 config.write_json(config.SYNC / "laptop.json", sync.export(c))
                 last_out = now
@@ -187,7 +188,10 @@ def run():
         changed = screen.wait(max(0.0, min(TICK, next_tick - time.time())))
         now = time.time()
         if changed or now >= next_tick or next_tick - now > TICK:
-            t.tick(now, screen.idle(), screen.window())
+            window = screen.window()
+            t.tick(now, screen.idle(), window)
+            if window and system.WINDOWS and t.cur and t.cur[0] == "app" and screen.path:
+                icons.exe_paths.setdefault(t.cur[1], screen.path)
             next_tick = now + TICK
         if now - nudged >= 20:
             nudged = now

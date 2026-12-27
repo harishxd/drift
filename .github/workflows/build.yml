@@ -39,13 +39,13 @@ jobs:
         working-directory: laptop
       - name: Install it and see a real window
         run: |
-          Start-Process laptop/dist/Drift.exe -Wait
+          [Diagnostics.Process]::Start("$pwd/laptop/dist/Drift.exe").WaitForExit(60000)
           python tests/live.py notepad notepad.exe
           $code = $LASTEXITCODE
           Get-Content "$env:LOCALAPPDATA/Drift/log.txt"
           if (Select-String -Quiet "can't see" "$env:LOCALAPPDATA/Drift/log.txt") { $code = 1 }
           Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run | Select-Object Drift | Format-List
-          Start-Process laptop/dist/Drift.exe uninstall -Wait
+          [Diagnostics.Process]::Start("$pwd/laptop/dist/Drift.exe", "uninstall").WaitForExit(60000)
           if (Test-Path "$env:LOCALAPPDATA/Drift/app") { echo "uninstall left files"; $code = 1 }
           exit $code
       - uses: actions/upload-artifact@v4
