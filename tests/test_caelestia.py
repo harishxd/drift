@@ -53,8 +53,9 @@ class Installer(unittest.TestCase):
         service, kept = self.t / "home/.config/systemd/user/drift-caelestia.service", self.t / "home/.local/share/drift/caelestia/install.py"
         login = lambda: self.run_it(service.read_text().split('install.py" ')[1].split()[0], script=kept)      # what the service does
         self.bar_runs_from(self.stock)
-        self.assertEqual(self.run_it().returncode, 0)
-        self.assertEqual(list(self.copy.parent.iterdir()), [])
+        for how in ([], ["--renew"]):      # putting it in, and an update of the shell right after
+            self.assertEqual(self.run_it(*how).returncode, 0)
+            self.assertEqual(list(self.copy.parent.iterdir()), [])
         self.bar_runs_from(None)
         self.assertEqual(login().returncode, 0)
         self.assertIn("Screen time", (self.copy / tab.PANEL).read_text())

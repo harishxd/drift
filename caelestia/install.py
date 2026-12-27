@@ -91,7 +91,7 @@ def build(shell, new):
     (new / PANEL).write_text(text, encoding="utf-8")
 
 
-def renew(only_try=False):
+def renew():
     """Makes the copy, unless it is already right"""
     while LOCK.exists():      # an update is still putting files in place
         time.sleep(1)
@@ -119,7 +119,7 @@ def renew(only_try=False):
         except (OSError, subprocess.SubprocessError):
             pass
         sys.exit(say)
-    if only_try:
+    if in_use(shell):      # then the next login does it, now it was only to see whether the tab fits
         shutil.rmtree(new)
         return
     if ours():
@@ -157,7 +157,7 @@ def install():
         shutil.rmtree(KEEP, ignore_errors=True)
         shutil.copytree(HERE, KEEP, ignore=shutil.ignore_patterns("__pycache__"))
         HERE = KEEP
-    renew(only_try=in_use(shell))
+    renew()
     at_login("--renew")
     (UNITS / "drift-caelestia.path").write_text(f"""[Unit]
 Description=Renew the screen time tab when Caelestia is updated
