@@ -1,0 +1,1 @@
+-keepclassmembers class app.drift.MainActivity$Bridge { @android.webkit.JavascriptInterface <methods>; }
