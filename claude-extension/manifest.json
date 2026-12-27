@@ -1,0 +1,14 @@
+{
+  "manifest_version": "0.3",
+  "name": "drift",
+  "display_name": "Drift screen time",
+  "version": "1.0.0",
+  "description": "Lets Claude read your laptop and phone screen time from the Drift app on this computer.",
+  "author": {"name": "Drift"},
+  "homepage": "https://github.com/harishxd/drift",
+  "icon": "icon.png",
+  "server": {"type": "node", "entry_point": "index.js", "mcp_config": {"command": "node", "args": ["${__dirname}/index.js"]}},
+  "tools_generated": true,
+  "compatibility": {"platforms": ["win32", "linux"], "runtimes": {"node": ">=16"}},
+  "license": "MIT"
+}

@@ -29,6 +29,7 @@ class Tick : BroadcastReceiver() {
                     Usage.collect(c, export)
                     prefs.edit().putBoolean("wasOn", on).apply { if (export) putLong("exported", now) }.apply()
                     if (on) Warn.check(c)
+                    if (export) Lan.sync(c)
                 }
             } finally { done.finish() }
         }.start()

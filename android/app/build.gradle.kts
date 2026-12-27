@@ -43,3 +43,8 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
+
+dependencies {
+    // Scans the pairing code with Google's own scanner screen, so Drift needs no camera permission.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+}

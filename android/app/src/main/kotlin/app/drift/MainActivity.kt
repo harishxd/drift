@@ -17,9 +17,12 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 
 /** Shows the same dashboard as the laptop, from files inside the app. */
 class MainActivity : Activity() {
@@ -60,9 +63,21 @@ class MainActivity : Activity() {
         Tick.schedule(this)
         Thread {
             Usage.collect(this)
-            runOnUiThread { web.evaluateJavascript("window.refresh&&refresh()", null) }
+            show()
+            if (Lan.sync(this)) show()
         }.start()
     }
+
+    private fun show() = runOnUiThread { web.evaluateJavascript("window.refresh&&refresh()", null) }
+
+    private fun pairAndSync(text: String): Boolean {
+        val ok = Lan.pair(this, text)
+        if (!ok) { say("That is not a Drift code"); return false }
+        Thread { val done = Lan.sync(this); say(if (done) "Laptop connected" else "Code saved, but the laptop did not answer. Is it on the same Wi-Fi?"); show() }.start()
+        return true
+    }
+
+    private fun say(text: String) = runOnUiThread { Toast.makeText(this, text, Toast.LENGTH_LONG).show() }
 
     override fun onDestroy() { web.destroy(); super.onDestroy() }
 
@@ -76,8 +91,21 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface fun data(): String {
-            val phone = runCatching { File(Usage.folder(this@MainActivity), "phone.json").readText() }.getOrNull()
-            return """{"host":"phone","laptop":${Usage.laptop(this@MainActivity)},"phone":$phone,"needs":${needs()}}"""
+            val phone = Usage.read(this@MainActivity, "phone.json")
+            return """{"host":"phone","laptop":${Usage.laptop(this@MainActivity)},"phone":$phone,"paired":${Lan.paired(this@MainActivity)},"needs":${needs()}}"""
+        }
+
+        @JavascriptInterface fun share(text: String) = runOnUiThread {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send to an AI app"))
+        }
+
+        @JavascriptInterface fun pair(code: String): Boolean = pairAndSync(code)
+
+        @JavascriptInterface fun scan() = runOnUiThread {
+            val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+            GmsBarcodeScanning.getClient(this@MainActivity, options).startScan()
+                .addOnSuccessListener { it.rawValue?.let(::pairAndSync) }
+                .addOnFailureListener { say("The scanner could not open. Type the code instead.") }
         }
 
         @JavascriptInterface fun fix(id: String) = runOnUiThread {

@@ -104,7 +104,7 @@ object Usage {
     @Suppress("DEPRECATION")
     fun folder(c: Context): File? = c.externalMediaDirs.firstOrNull()?.let { File(it, "sync").apply { mkdirs() } }
 
-    private fun write(c: Context, name: String, text: String) {
+    fun write(c: Context, name: String, text: String) {
         val dir = folder(c) ?: return
         val tmp = File(c.cacheDir, name).apply { writeText(text) }
         val part = File(dir, ".$name.tmp")
@@ -113,7 +113,9 @@ object Usage {
         tmp.delete()
     }
 
-    fun laptop(c: Context): String? = runCatching { File(folder(c), "laptop.json").readText().takeIf { JSONObject(it).getInt("v") == 1 } }.getOrNull()
+    fun read(c: Context, name: String): String? = runCatching { File(folder(c), name).readText() }.getOrNull()
+
+    fun laptop(c: Context): String? = runCatching { read(c, "laptop.json")?.takeIf { JSONObject(it).getInt("v") == 1 } }.getOrNull()
 
     private fun build(c: Context, db: SQLiteDatabase, now: Long): JSONObject {
         val index = HashMap<String, Int>()

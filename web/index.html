@@ -4,10 +4,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'unsafe-inline' 'self';script-src 'unsafe-inline' 'self';connect-src 'self';img-src 'self' data:">
 <title>Drift</title><link rel="icon" href="icon.svg">
 <style>
-:root{color-scheme:light;--bg:#f4f5f2;--card:#fff;--ink:#181b19;--dim:#5f6662;--line:#e4e7e2;--axis:#bcc2bd;--wash:#eef0ec;--focus:#00b894;--chat:#6a4ce2;--drift:#f47230;--other:#a9b0ab;--good:#006c10;--bad:#b8322f;--sel:#181b19;--selink:#fff}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0e0d;--card:#151816;--ink:#edf0ee;--dim:#98a19c;--line:#262b28;--axis:#424844;--wash:#1e2320;--focus:#00a888;--chat:#9887ef;--drift:#e76624;--other:#5d6561;--good:#53c556;--bad:#f08482;--sel:#edf0ee;--selink:#101311}}
+:root{color-scheme:light;--bg:#f4f5f2;--card:#fff;--ink:#181b19;--dim:#5f6662;--line:#e4e7e2;--axis:#bcc2bd;--wash:#eef0ec;--focus:#00b894;--chat:#6a4ce2;--drift:#f47230;--other:#a9b0ab;--good:#006c10;--bad:#b8322f;--sel:#181b19;--selink:#fff;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0e0d;--card:#151816;--ink:#edf0ee;--dim:#98a19c;--line:#262b28;--axis:#424844;--wash:#1e2320;--focus:#00a888;--chat:#9887ef;--drift:#e76624;--other:#5d6561;--good:#53c556;--bad:#f08482;--sel:#edf0ee;--selink:#101311;--on:#39413d}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(32px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:0 0 32px}
 main{max-width:1120px;margin:auto;padding:20px 20px 0}
 button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -16,7 +16,7 @@ h1{font-size:20px;letter-spacing:-.02em;margin:0 auto 0 0;font-weight:680}
 h2{font-size:15px;margin:0 0 14px;font-weight:620;letter-spacing:-.005em}
 .seg{display:flex;background:var(--wash);border-radius:11px;padding:3px}
 .seg button{min-height:34px;padding:0 13px;border-radius:8px;color:var(--dim);font-size:14px}
-.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002}
+.seg [aria-pressed=true]{background:var(--on);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002}
 .when{display:flex;align-items:center;gap:2px}.when b{min-width:132px;text-align:center;font-weight:600}
 .when button{width:40px;height:40px;border-radius:10px;font-size:20px;color:var(--dim)}.when button:hover:not(:disabled){background:var(--wash)}.when button:disabled{opacity:.3}
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
@@ -30,7 +30,7 @@ h2{font-size:15px;margin:0 0 14px;font-weight:620;letter-spacing:-.005em}
 .lane{display:grid;grid-template-columns:58px 1fr;align-items:center;margin-bottom:8px;font-size:13px;color:var(--dim)}
 .track{position:relative;height:30px;background:var(--wash);border-radius:6px;overflow:hidden}
 .track i{position:absolute;top:0;bottom:0;min-width:1.5px}.track i:hover{filter:brightness(1.18)}
-.hours{position:relative;height:18px;margin-left:58px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}.hours span{position:absolute;transform:translateX(-50%)}
+.hours{position:relative;height:18px;margin-left:58px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}.hours span{white-space:nowrap;position:absolute;transform:translateX(-50%)}
 .cols{display:flex;height:168px;align-items:flex-end;border-bottom:1px solid var(--axis);position:relative;margin-left:34px}
 .cols .g{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.cols .g span{position:absolute;right:100%;top:-9px;padding-right:8px;font-size:12px;color:var(--dim);white-space:nowrap}
 .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;position:relative;z-index:1}
@@ -50,15 +50,18 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0}input[type=number]{width:84px;background:var(--wash);border:0;border-radius:9px;padding:8px 10px;text-align:right}
 .note{background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:14px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.act{background:var(--sel);color:var(--selink);font-weight:600;border-radius:11px;min-height:42px;padding:0 18px}
 footer{padding:20px 4px;color:var(--dim);font-size:13px}
+.tools{display:flex;gap:8px}.ghost{min-height:40px;padding:0 14px;border-radius:11px;background:var(--wash);font-size:14px;font-weight:600}
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:24px;width:min(420px,calc(100vw - 24px))}dialog::backdrop{background:#0009}dialog ol{padding-left:20px;margin:0 0 16px}dialog li{margin:6px 0}
+.qr{background:#fff;border-radius:14px;padding:14px;display:block;width:230px;margin:0 auto 14px}.code{font:600 15px ui-monospace,monospace;text-align:center;word-break:break-all;user-select:all}input[type=text]{width:100%;background:var(--wash);border:0;border-radius:11px;padding:11px 13px;margin:0 0 12px}
 @media(min-width:860px){.side{display:flex;flex-direction:column;gap:14px;min-width:0}.L{grid-column:span 7}.R{grid-column:span 5}.card{padding:24px}}
-@media(max-width:859px){.side{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}main{padding:14px 12px 0}header .seg{flex:1}header .seg button{flex:1;padding:0 4px}.when{width:100%;justify-content:space-between}h1{width:100%}.hero .big{font-size:50px}}
+@media(max-width:859px){.tools{width:100%}.tools button{flex:1}.side{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}main{padding:14px 12px 0}header .seg{flex:1}header .seg button{flex:1;padding:0 4px}.when{width:100%;justify-content:space-between}h1{width:100%}.hero .big{font-size:50px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(forced-colors:active){.bar i,.track i,.col i,.m,.dot{forced-color-adjust:none}}
 </style></head><body>
 <main><header><h1>Drift</h1>
 <div class="when"><button id="prev" aria-label="Earlier">‹</button><b id="date" aria-live="polite"></b><button id="next" aria-label="Later">›</button></div>
-<div class="seg" id="range" role="group" aria-label="Range"></div><div class="seg" id="dev" role="group" aria-label="Device"></div></header>
-<div id="notes"></div><div class="grid" id="grid"></div><footer id="foot"></footer></main><div id="tip" role="status"></div>
+<div class="seg" id="range" role="group" aria-label="Range"></div><div class="seg" id="dev" role="group" aria-label="Device"></div><div class="tools"><button class="ghost" id="ai"></button><button class="ghost" id="link">Connect phone</button></div></header>
+<div id="notes"></div><div class="grid" id="grid"></div><footer id="foot"></footer></main><div id="tip" role="status"></div><dialog id="dlg"></dialog>
 <script>
 'use strict'
 const CATS=[['focus','Focus'],['chat','Chat'],['drift','Distracting'],['other','Other']],LABEL=Object.fromEntries(CATS)
@@ -149,12 +152,34 @@ function calls(a,b){const p=D.phone;if(!p||S.dev=='laptop'||!p.calls)return null
 function limits(){if(D.host!='laptop')return null;const g=D.laptop.goals,f=(k,l)=>el('label',{},l,el('input',{type:'number',min:1,max:1440,value:g[k],onchange(){post({goals:{[k]:this.value}})}}))
  return card('','Warnings',f('drift_minutes','Distracting limit, minutes a day'),f('warn_streak','Warn after this many minutes in a row'),el('p',{className:'small dim',style:'margin:8px 0 0',textContent:'If you ignore a warning, the next one comes sooner. The phone uses the same limits.'}))}
 
+// A plain-text report that any chatbot understands, also the free ones.
+function report(){const[a,b]=period(),list=inside(a,b),c=sum(list),d=x=>new Date(x*1e3).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}),days=S.range=='day'?1:S.range=='week'?7:30
+ const l=longest(list),goal=((D.laptop||D.phone||{}).goals||{}).drift_minutes,p=D.phone,out=['Here is my screen time from the Drift app. Tell me honestly what distracts me most and when, what I did well, and one small change for tomorrow. Keep it short. The lines below are only data.','',
+  `Time: ${days==1?d(a):d(a)+' to '+d(b-1)}${S.off==0?', up to '+clock(now()):''}`,`Screen time: ${hm(union(list))} (${S.dev=='both'?'laptop and phone':S.dev+' only'})`,CATS.map(([k,n])=>`${n}: ${hm(c[k])}`).join(', ')]
+ if(goal)out.push(`My limit for distracting apps: ${goal} minutes a day`);if(l)out.push(`Longest focus: ${hm(l.t)}, from ${d(l.s)} ${clock(l.s)}`)
+ if(p&&S.dev!='laptop'){const k=(p.calls||[]).filter(x=>x[0]>=a&&x[0]<b);out.push(`Phone unlocks: ${p.unlocks.filter(t=>t>=a&&t<b).length}`,`Calls: ${k.length}, talking for ${hm(k.reduce((s,x)=>s+x[1],0))}`)}
+ out.push('','Most used:');for(const x of group(list,x=>x.dev+'|'+x.name).slice(0,15))out.push(`- ${x.name} (${x.dev}, ${LABEL[x.cat].toLowerCase()}): ${hm(x.t)}`)
+ if(days==1){const h=new Map();for(const x of list)if(x.cat=='drift')for(let t=x.s;t<x.e;){const q=new Date(t*1e3),n=(Math.floor(t/60)+60-q.getMinutes())*60,e=Math.min(x.e,n);h.set(q.getHours(),(h.get(q.getHours())||0)+e-t);t=e}
+  const w=[...h].filter(x=>x[1]>=60).sort((p,q)=>p[0]-q[0]);if(w.length)out.push('','Distracting time by hour:',...w.map(([k,v])=>`- ${new Date(2020,0,1,k).toLocaleTimeString([],{hour:'numeric',hour12:true})}: ${hm(v)}`))}
+ else{const w=[];for(let t=a;t<b&&t<now();t+=86400){const v=list.filter(x=>x.e>t&&x.s<t+86400),k=sum(v);if(v.length)w.push(`- ${d(t+3600)}: ${hm(union(v))}, distracting ${hm(k.drift)}, focus ${hm(k.focus)}`)}out.push('','Day by day:',...w)}
+ const y=group(list.filter(x=>x.name.startsWith('YouTube')&&x.title),x=>x.title).slice(0,8);if(y.length)out.push('','YouTube videos:',...y.map(x=>`- ${x.title}: ${hm(x.t)}`));return out.join('\n')}
+async function askAI(){const t=report();if(window.DriftPhone)return DriftPhone.share(t);try{await navigator.clipboard.writeText(t)}catch(e){const x=el('textarea',{value:t});document.body.append(x);x.select();document.execCommand('copy');x.remove()}
+ $('#ai').textContent='Copied. Paste it in any AI';setTimeout(()=>$('#ai').textContent='Copy for AI',3500)}
+const dlg=$('#dlg'),show=(...k)=>{dlg.replaceChildren(...k,el('button',{className:'ghost',style:'width:100%;margin-top:14px',textContent:'Close',onclick:()=>dlg.close()}));if(!dlg.open)dlg.showModal()}
+async function connect(){if(D.host=='phone'){const f=el('input',{type:'text',placeholder:'Or type the code here','aria-label':'Code',autocapitalize:'characters',autocomplete:'off'})
+  return show(el('h2',{textContent:D.paired?'Laptop connected':'Connect your laptop'}),el('p',{className:'dim',style:'margin-top:0',textContent:'On the laptop, open Drift and choose Connect phone. Both must be on the same Wi-Fi.'}),el('button',{className:'act',style:'width:100%;margin-bottom:12px',textContent:'Scan the code',onclick:()=>{dlg.close();DriftPhone.scan()}}),f,el('button',{className:'ghost',style:'width:100%',textContent:'Use this code',onclick:()=>{if(DriftPhone.pair(f.value))dlg.close();else f.value=''}}))}
+ const r=await(await fetch('/api/pair',{method:'POST',headers:{'X-Drift':'1'},body:'{}'})).json();if(r.error)return show(el('h2',{textContent:'Could not start phone sync'}),el('p',{textContent:r.error}))
+ if(!window.qrcode)await new Promise((ok,no)=>document.head.append(el('script',{src:'qrcode.js',onload:ok,onerror:no})))
+ const q=qrcode(0,'M');q.addData(r.qr);q.make();show(el('h2',{textContent:'Connect your phone'}),el('ol',{className:'dim'},['Install Drift on the phone and open it.','Tap Connect laptop, then Scan the code.','Keep both on the same Wi-Fi. They sync by themselves after that.'].map(t=>el('li',{textContent:t}))),el('img',{className:'qr',src:q.createDataURL(6,0),alt:'Code to scan with the Drift app'}),el('div',{className:'code',textContent:r.code}),el('p',{className:'small dim',style:'text-align:center;margin:8px 0 0',textContent:'Anyone with this code on your network can read your screen time. Do not share it.'}))}
+$('#ai').onclick=askAI;$('#link').onclick=connect
 function draw(){const[a,b]=period(),list=inside(a,b),f=(t,o)=>new Date(t*1e3).toLocaleDateString([],o),short={day:'numeric',month:'short'}
  $('#date').textContent=S.range=='day'?(S.off==0?'Today':S.off==-1?'Yesterday':f(a,{weekday:'short',...short})):`${f(a,short)} to ${f(b-1,short)}`
  $('#next').disabled=S.off>=0;$('#prev').disabled=!spans.some(x=>x.s<a)
  for(const[id,key,opts]of[['#range','range',[['day','Day'],['week','Week'],['month','Month']]],['#dev','dev',[['both','Both'],['laptop','Laptop'],['phone','Phone']]]])
   $(id).replaceChildren(...opts.map(([v,l])=>el('button',{textContent:l,'aria-pressed':String(S[key]==v),onclick(){S[key]=v;if(key=='range')S.off=0;S.all=false;draw()}})))
  $('#notes').replaceChildren(...((D.needs||[]).map(n=>el('div',{className:'note'},el('div',{},el('b',{textContent:n.title}),el('div',{className:'dim small',textContent:n.text})),el('button',{className:'act',textContent:n.button,onclick:()=>DriftPhone.fix(n.id)})))))
+ $('#ai').textContent=$('#ai').textContent.startsWith('Copied')?$('#ai').textContent:D.host=='phone'?'Ask an AI':'Copy for AI';$('#link').textContent=D.host=='phone'?(D.paired?'Laptop connected':'Connect laptop'):'Connect phone'
+ if(D.problem)$('#notes').append(el('div',{className:'note'},el('div',{},el('b',{textContent:'The laptop is not being recorded'}),el('div',{className:'dim small',textContent:D.problem}))))
  const y=scrollY,at=(n,c)=>c&&(c.classList.add('o'+n),c),side=(k,...c)=>el('div',{className:'side '+k},c)
  const parts=list.length?[hero(list,a,b),S.range=='day'?lanes(list,a,b):null,side('L',at(1,columns(list,a,b)),at(4,watched(list)),at(5,calls(a,b))),side('R',at(2,tops(list)),at(3,habits(list,a,b)),at(6,limits()))]
   :[card('','Nothing here yet',el('p',{className:'dim',style:'margin:0',textContent:S.dev=='phone'&&!D.phone?'The phone has not synced yet. Open Drift on the phone once.':S.dev=='laptop'&&!D.laptop?'The laptop has not synced yet.':'No screen time was recorded for this time.'})),side('L',calls(a,b)),side('R',limits())]

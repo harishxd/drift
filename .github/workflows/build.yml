@@ -1,0 +1,64 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -qqy xvfb openbox xterm libxss1 python3-gi
+      - run: /usr/bin/python3 -m unittest -v tests/test_drift.py
+      - name: See a real window on X11
+        run: |
+          export DISPLAY=:9
+          Xvfb :9 & sleep 2; openbox & sleep 1
+          (cd laptop && exec /usr/bin/python3 -m drift watch) &
+          sleep 3; /usr/bin/python3 tests/live.py xterm xterm
+      - name: Pack
+        run: |
+          npx -y @anthropic-ai/mcpb pack claude-extension drift.mcpb
+          mkdir drift && cp -r laptop web install.sh README.md LICENSE drift && tar czf drift-linux.tar.gz drift
+      - uses: actions/upload-artifact@v4
+        with: {name: linux, path: "drift.mcpb\ndrift-linux.tar.gz"}
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q pyinstaller winrt-runtime winrt-Windows.Media.Control winrt-Windows.Foundation winrt-Windows.Foundation.Collections winrt-Windows.Storage.Streams
+      - run: python -m unittest -v tests/test_drift.py
+      - run: pyinstaller --noconfirm drift.spec
+        working-directory: laptop
+      - name: Install it and see a real window
+        run: |
+          Start-Process laptop/dist/Drift.exe -Wait
+          python tests/live.py notepad notepad.exe
+          $code = $LASTEXITCODE
+          Get-Content "$env:LOCALAPPDATA/Drift/log.txt"
+          if (Select-String -Quiet "can't see" "$env:LOCALAPPDATA/Drift/log.txt") { $code = 1 }
+          Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run | Select-Object Drift | Format-List
+          Start-Process laptop/dist/Drift.exe uninstall -Wait
+          if (Test-Path "$env:LOCALAPPDATA/Drift/app") { echo "uninstall left files"; $code = 1 }
+          exit $code
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: laptop/dist/Drift.exe}
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: gh release create "$GITHUB_REF_NAME" Drift.exe drift-linux.tar.gz drift.mcpb --repo "$GITHUB_REPOSITORY" --title "Drift $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
