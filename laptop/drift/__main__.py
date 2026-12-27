@@ -1,4 +1,4 @@
-import sys, time
+import json, sys, time
 from drift import db, report
 
 
@@ -23,13 +23,23 @@ def main():
         c = db.connect()
         sync.import_phone(c)
         print("sent" if sync.push_cloud(c) else "the cloud summary is not set up")
+    elif cmd == "glance":      # the last 7 days as JSON, for desktop widgets
+        import socket
+        from drift import config, icons, sync
+        g = report.glance(db.connect())
+        pics = {**(sync.load_phone() or {}).get("icons", {}), **icons.known()}
+        g["icons"] = {n: pics[n] for d in g["days"] for n in (a["name"] for a in d["apps"]) if pics.get(n)}
+        with socket.socket() as s:
+            s.settimeout(0.5)
+            g["recording"] = s.connect_ex(("127.0.0.1", config.PORT)) == 0
+        print(json.dumps(g))
     elif cmd == "today":
         s = report.summary(db.connect(), db.day_start(), time.time())
         print("Screen time today:", report.hm(s["screen_time_seconds"]))
         for n in s["top"]:
             print(f"  {report.hm(n['seconds']):>7}  {n['name']} ({n['device']}, {'distracting' if n['category'] == 'drift' else n['category']})")
     else:
-        sys.exit("use: drift today | watch | push | mcp")
+        sys.exit("use: drift today | watch | push | mcp | glance")
 
 
 main()

@@ -170,6 +170,27 @@ class Reports(Base):
         s = report.summary(self.c, db.day_start(-1), db.day_start(0))
         self.assertAlmostEqual(sum(h["focus"] for h in s["by_hour_minutes"].values()), 150, delta=0.3)
 
+    def test_glance_for_widgets(self):
+        self.add("laptop", NOON + 1800, 60, "WhatsApp", "chat")
+        self.add("phone", NOON + 3600, 60, "WhatsApp", "chat")
+        self.add("phone", NOON + 7200, 10, "Instagram", "drift")
+        g = report.glance(self.c, NOON + 86400)
+        self.assertEqual(len(g["days"]), 7)
+        d = g["days"][-2]
+        self.assertEqual((d["total"], d["phone"], d["laptop"]), (100 * 60, 70 * 60, 60 * 60))
+        self.assertEqual([(a["name"], a["device"], a["seconds"]) for a in d["apps"]], [("WhatsApp", "both", 7200), ("Instagram", "phone", 600)])
+        self.assertEqual((sum(d["hours"]), d["hours"][12:15]), (6000, [1800, 3600, 600]))
+        self.assertEqual((g["days"][-1]["total"], g["average"]), (0, 6000))
+
+    def test_usual_is_the_same_part_of_earlier_days(self):
+        for i, minutes in ((-4, 30), (-3, 60), (-2, 120), (0, 10)):
+            self.add("phone", db.day_start(i) + 3600, minutes, "Instagram", "drift")
+        self.add("laptop", db.day_start(-4) + 3600, 1, "Terminal", "focus")
+        now = db.day_start(0) + 2 * 3600                    # two in the morning: the third day had an hour by then, not two
+        d = report.glance(self.c, now)["days"][-1]
+        self.assertEqual((d["usual"], d["usual_days"]), (2400, 3))      # 1 h, 1 h and an unused day. The first day began before the recording did
+        self.assertIsNone(report.glance(self.c, now)["days"][0]["usual"])
+
     def test_streak_and_warnings_come_faster(self):
         sent, n = [], tracker.Nudger(send=lambda *a: sent.append((now, a)))
         for s in range(0, 45 * 60, 20):
