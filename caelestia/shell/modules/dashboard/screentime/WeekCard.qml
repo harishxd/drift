@@ -15,6 +15,7 @@ StyledRect {
     property string app // Only this app, if set
     property color accent: Colours.palette.m3primary
     property color quiet: Colours.palette.m3secondaryContainer
+    property bool open // The bars grow when the panel opens
     readonly property int inset: 7 // Room for the time over the first and last bar
     readonly property var times: ScreenTime.days.map(d => app ? d.apps.find(a => a.name === app)?.seconds ?? 0 : d.total)
     readonly property real biggest: Math.max(app ? 600 : 3600, ...times)
@@ -22,6 +23,8 @@ StyledRect {
 
     signal picked(back: int)
     signal closed
+
+    Component.onCompleted: open = true
 
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.extraLarge
@@ -100,7 +103,7 @@ StyledRect {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             implicitWidth: 34
-                            implicitHeight: Math.max(8, plot.room * column.time / root.biggest)
+                            implicitHeight: root.open ? Math.max(8, plot.room * column.time / root.biggest) : 8
                             radius: Math.min(width / 2, Tokens.rounding.medium)
                             color: column.current ? root.accent : mouse.containsMouse ? Colours.palette.m3secondary : root.quiet
 

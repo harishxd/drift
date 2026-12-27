@@ -15,6 +15,7 @@ Item {
     id: root
 
     property ScreenState screenState
+    property bool shown // The bars grow when the panel opens
     property int back // Which day is shown, counted back from today
     property string pointed // The app under the pointer in the list
     property string picked // The app that was clicked: the week shows only that one
@@ -125,6 +126,7 @@ Item {
     }
 
     onAppsChanged: paint()
+    Component.onCompleted: shown = true
 
     implicitWidth: 1129
     implicitHeight: 440
@@ -312,7 +314,7 @@ Item {
                                 device: "",
                                 seconds: 0
                             })
-                        share: app.seconds / Math.max(1, root.apps[0]?.seconds ?? 1)
+                        share: root.shown ? app.seconds / Math.max(1, root.apps[0]?.seconds ?? 1) : 0
                         colour: root.hue(app.name)
                         picked: root.picked && root.picked === app.name
                         faded: root.lit && root.lit !== app.name && !(root.lit === root.parts[3].name && index > 2)
@@ -365,6 +367,22 @@ Item {
                 lit: root.picked ? -1 : ring.litPiece
                 now: root.back === 0 ? new Date(ScreenTime.now * 1000).getHours() : 24
             }
+        }
+    }
+
+    // The panel slides in under a resting pointer, which should not light up everything that passes by.
+    // Not a blocking HoverHandler: that hides the pointer from the shell too, and the panel closes again
+    MouseArea {
+        anchors.fill: parent
+        visible: slide.running
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+
+        Timer {
+            id: slide
+
+            interval: Tokens.anim.durations.expressiveFastSpatial
+            running: true
         }
     }
 
