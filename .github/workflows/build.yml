@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -qqy xvfb openbox xterm libxss1 python3-gi
-      - run: /usr/bin/python3 -m unittest -v tests/test_drift.py
+      - run: /usr/bin/python3 -m unittest -v tests/test_drift.py tests/test_caelestia.py
       - name: See a real window on X11
         run: |
           export DISPLAY=:9
@@ -23,7 +23,7 @@ jobs:
       - name: Pack
         run: |
           npx -y @anthropic-ai/mcpb pack claude-extension drift.mcpb
-          mkdir drift && cp -r laptop web install.sh README.md LICENSE drift && tar czf drift-linux.tar.gz drift
+          mkdir drift && cp -r laptop web caelestia install.sh README.md LICENSE drift && tar czf drift-linux.tar.gz drift
       - uses: actions/upload-artifact@v4
         with: {name: linux, path: "drift.mcpb\ndrift-linux.tar.gz"}
   windows:

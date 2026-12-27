@@ -1,0 +1,175 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Shapes
+import Caelestia.Config
+import qs.components
+import qs.services
+
+// The last 7 days, all together or one app. Click a day to see it.
+StyledRect {
+    id: root
+
+    property int back // Selected day, counted back from today
+    property string app // Only this app, if set
+    property color accent: Colours.palette.m3primary
+    property color quiet: Colours.palette.m3secondaryContainer
+    readonly property int inset: 7 // Room for the time over the first and last bar
+    readonly property var times: ScreenTime.days.map(d => app ? d.apps.find(a => a.name === app)?.seconds ?? 0 : d.total)
+    readonly property real biggest: Math.max(app ? 600 : 3600, ...times)
+    readonly property real average: app ? times.reduce((s, t) => s + t, 0) / Math.max(1, times.length) : ScreenTime.average
+
+    signal picked(back: int)
+    signal closed
+
+    color: Colours.tPalette.m3surfaceContainer
+    radius: Tokens.rounding.extraLarge
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Tokens.padding.large
+        spacing: Tokens.spacing.small
+
+        CardTitle {
+            icon: "calendar_view_week"
+            app: root.app
+            text: root.app || "Last 7 days"
+            note: root.average ? `Average ${ScreenTime.format(root.average)}` : ""
+
+            SmallButton {
+                visible: root.app
+                icon: "close"
+                onClicked: root.closed()
+            }
+        }
+
+        Item {
+            id: plot
+
+            readonly property real room: height - 24 // Space above the bars for the time
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Shape {
+                anchors.fill: parent
+                visible: root.average > 0
+                preferredRendererType: Shape.CurveRenderer
+                opacity: 0.6
+
+                ShapePath {
+                    strokeColor: Colours.palette.m3outline
+                    strokeWidth: 1
+                    fillColor: "transparent"
+                    strokeStyle: ShapePath.DashLine
+                    dashPattern: [4, 5]
+                    startX: 0
+                    startY: Math.round(plot.height - plot.room * root.average / root.biggest) + 0.5
+
+                    PathLine {
+                        relativeX: plot.width
+                        relativeY: 0
+                    }
+                }
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: root.inset
+                anchors.rightMargin: root.inset
+                spacing: 0
+
+                Repeater {
+                    model: 7
+
+                    Item {
+                        id: column
+
+                        required property int index
+                        readonly property int back: 6 - index
+                        readonly property real time: root.times[index] ?? 0
+                        readonly property bool current: root.back === back
+
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        StyledRect {
+                            id: bar
+
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            implicitWidth: 34
+                            implicitHeight: Math.max(8, plot.room * column.time / root.biggest)
+                            radius: Math.min(width / 2, Tokens.rounding.medium)
+                            color: column.current ? root.accent : mouse.containsMouse ? Colours.palette.m3secondary : root.quiet
+
+                            Behavior on implicitHeight {
+                                Anim {}
+                            }
+                        }
+
+                        StyledRect {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: bar.top
+                            anchors.bottomMargin: 3
+                            implicitWidth: time.implicitWidth + 4
+                            implicitHeight: time.implicitHeight
+                            color: root.color // Keeps the average line from running through the text
+                            opacity: column.current || mouse.containsMouse ? 1 : 0
+
+                            StyledText {
+                                id: time
+
+                                anchors.centerIn: parent
+                                text: ScreenTime.format(column.time)
+                                color: column.current ? root.accent : Colours.palette.m3onSurface
+                                font: Tokens.font.label.medium
+                            }
+
+                            Behavior on opacity {
+                                Anim {
+                                    type: Anim.DefaultEffects
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: mouse
+
+                            anchors.fill: parent
+                            anchors.bottomMargin: -26
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.picked(column.back)
+                        }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: root.inset
+            Layout.rightMargin: root.inset
+            spacing: 0
+
+            Repeater {
+                model: 7
+
+                StyledText {
+                    required property int index
+                    readonly property var day: ScreenTime.days[ScreenTime.days.length - 7 + index] ?? null
+                    readonly property bool current: root.back === 6 - index
+
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    horizontalAlignment: Text.AlignHCenter
+                    text: !day ? "" : index === 6 ? "Today" : new Date(day.start * 1000).toLocaleDateString(Qt.locale(), "ddd")
+                    color: current ? root.accent : Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.label.builders.medium.weight(current ? Font.DemiBold : Font.Normal).build()
+                }
+            }
+        }
+    }
+}

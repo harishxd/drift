@@ -29,6 +29,20 @@ Works on Hyprland and X11. Sway support is written but untested. **GNOME and KDE
 
 There is no Mac or iPhone version.
 
+## On a Caelestia desktop
+
+If your Linux desktop uses the [Caelestia shell](https://github.com/caelestia-dots/shell), Drift can sit in the panel that drops down from the top of the screen, as a tab in the place of Weather. It takes its colours from your theme.
+
+![Screen time tab in Caelestia](docs/caelestia.png)
+
+*(Made-up data.)*
+
+Install Drift first, then run `python3 caelestia/install.py`, log out and log in again. Point at an app to see when you used it, click it to see its week, and click a day to look at that day.
+
+Caelestia's own files are not changed. When Caelestia is updated the tab is put in again by itself, and if it doesn't fit the new version you get the normal panel back. Take it out with `python3 caelestia/install.py --remove`. Tested with Caelestia 2.5.0.
+
+For other bars and widgets, `drift glance` prints the last 7 days as JSON.
+
 ## Ask an AI, for free
 
 **Any AI chat** (ChatGPT, Gemini, Claude, on any plan): press the star button at the top. The laptop copies a text to paste, the phone opens the share menu. It is plain text with your day in it.
@@ -56,6 +70,6 @@ How it all works, in plain English: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)
 
 How it compares with other apps: [docs/comparison.md](docs/comparison.md).
 
-Tests: `python3 -m unittest tests/test_drift.py`. Android build: `cd android && ./gradlew assembleRelease` (JDK 17).
+Tests: `python3 -m unittest tests/test_drift.py tests/test_caelestia.py`. Android build: `cd android && ./gradlew assembleRelease` (JDK 17).
 
 MIT licence. `web/qrcode.js` is by Kazuhiko Arase, MIT.

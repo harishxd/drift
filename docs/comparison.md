@@ -26,3 +26,14 @@ Sources: [ActivityWatch comparison](https://activitywatch.net/blog/comparing-tim
 ## Design
 
 One ring with the total in the middle and your three biggest apps on it. Below that a week you can tap through, the hours of the day, and tabs for all apps, a timeline with start and end times, and calls.
+
+## The Caelestia tab
+
+Compared with other screen time panels for Linux desktops, from their pages, pictures and code, without installing them:
+
+- [quickshell-screentime-plugin](https://github.com/ax1g/quickshell-screentime-plugin): ring, week, comparison with yesterday. It also has a year view and settings.
+- [omarchy-kanso-screen-time](https://github.com/nathankramm/omarchy-kanso-screen-time): hours of the day, and each app against its own average.
+- [advanced-digital-wellbeing](https://github.com/pnedyalkov91/advanced-digital-wellbeing) for KDE: daily goals and a timer for each app.
+- [omacale](https://github.com/AyushKr2003/omacale): the same Caelestia look, for study time.
+
+None of the ones we opened show phone time. Drift's tab adds the phone, your app icons on the ring, and the hours in the colours of your top 3 apps. It has no goals, timers or year view in the panel. The full dashboard is one click away.

@@ -180,7 +180,9 @@ class Reports(Base):
         self.assertEqual((d["total"], d["phone"], d["laptop"]), (100 * 60, 70 * 60, 60 * 60))
         self.assertEqual([(a["name"], a["device"], a["seconds"]) for a in d["apps"]], [("WhatsApp", "both", 7200), ("Instagram", "phone", 600)])
         self.assertEqual((sum(d["hours"]), d["hours"][12:15]), (6000, [1800, 3600, 600]))
+        self.assertEqual(d["apps"][1]["hours"][13:16], [0, 600, 0])
         self.assertEqual((g["days"][-1]["total"], g["average"]), (0, 6000))
+        self.assertEqual((g["days"][-1]["laptop"], g["days"][0]["laptop"]), (0, None))      # unused, and not recorded yet
 
     def test_usual_is_the_same_part_of_earlier_days(self):
         for i, minutes in ((-4, 30), (-3, 60), (-2, 120), (0, 10)):

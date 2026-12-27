@@ -101,6 +101,7 @@ What an AI reads goes to that AI's company.
 | `android/` | The phone app (Kotlin) |
 | `web/` | The dashboard and the starting list of groups |
 | `claude-extension/` | The add-on for Claude Desktop |
+| `caelestia/` | The Screen time tab for the Caelestia desktop, and its installer |
 | `tests/` | Automatic checks, and made-up demo data |
 | `.github/workflows/` | Tells GitHub to test every change and build the downloads |
 
@@ -120,6 +121,7 @@ The main laptop files:
 
 - **Dashboard doesn't open (Linux):** `systemctl --user restart drift`, then `journalctl --user -u drift -n 30` to see why.
 - **Dashboard doesn't open (Windows):** open `Drift.exe` again. The log is `%LOCALAPPDATA%\Drift\log.txt`.
+- **The tab in Caelestia is gone after an update:** the new version changed the panel. Get the newest Drift and run `python3 caelestia/install.py` again.
 - **Phone doesn't connect:** use the same Wi-Fi, and allow port 8378 in the laptop's firewall.
 - **Phone shows nothing:** check that usage access is on for Drift, then open the app once.
 - **No laptop time on GNOME or KDE:** these don't tell programs which window is open when they use Wayland. Log in with X11.
