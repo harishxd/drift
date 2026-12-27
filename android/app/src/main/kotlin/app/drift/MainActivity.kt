@@ -32,7 +32,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val bg = if (dark) 0xFF0C0E0D.toInt() else 0xFFF4F5F2.toInt()
+        val bg = if (dark) 0xFF0A0A0D.toInt() else 0xFFF4F4F7.toInt()
         web = WebView(this).apply {
             setBackgroundColor(bg)
             settings.javaScriptEnabled = true

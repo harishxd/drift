@@ -25,4 +25,4 @@ Sources: [ActivityWatch comparison](https://activitywatch.net/blog/comparing-tim
 
 ## Design
 
-The design follows the plain style of the usage screens built into phones: the date and one big number first, a week you can tap through, then your apps. Tabs hold the timeline with start and end times, and calls.
+One ring with the total in the middle and your three biggest apps on it. Below that a week you can tap through, the hours of the day, and tabs for all apps, a timeline with start and end times, and calls.
