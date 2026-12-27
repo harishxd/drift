@@ -1,8 +1,9 @@
 """Dashboard on this computer only (127.0.0.1)."""
-import json, threading, time
+import json, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from . import config, db, sync
+from . import config, db, pair, sync
 
+problem = None      # set when this desktop can't be watched
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png"}
 
 
@@ -36,7 +37,7 @@ class Handler(BaseHTTPRequestHandler):
                 if phone:
                     mine = config.rules()["names"]
                     phone["names"] = [[n[0], mine.get(n[0], n[1]), *n[2:]] for n in phone["names"]]
-                return self.reply(200, {"laptop": sync.export(c), "phone": phone, "host": "laptop"})
+                return self.reply(200, {"laptop": sync.export(c), "phone": phone, "host": "laptop", "problem": problem})
             finally:
                 c.close()
         f = (config.ROOT / "web" / (path.lstrip("/") or "index.html")).resolve()
@@ -46,13 +47,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         # The custom header can't be sent by another site without permission from this server.
-        if not self.ours() or self.headers.get("X-Drift") != "1" or self.path != "/api/rules":
+        if not self.ours() or self.headers.get("X-Drift") != "1" or self.path not in ("/api/rules", "/api/pair", "/api/mcp"):
             return self.reply(403, {"error": "forbidden"})
         try:
             body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 10000)))
+            if self.path == "/api/pair":
+                return self.reply(200, pair.offer())
+            if self.path == "/api/mcp":      # the Claude Desktop extension asks here
+                from . import mcp
+                c = db.connect()
+                try:
+                    return self.reply(200, mcp.answer(c, body) or {})
+                finally:
+                    c.close()
             change(category=body.get("category"), goals=body.get("goals"))
             self.reply(200, {"ok": True})
-        except (ValueError, TypeError, AttributeError) as e:
+        except (ValueError, TypeError, AttributeError, OSError) as e:
             self.reply(400, {"error": str(e)})
 
 
@@ -72,6 +82,7 @@ def change(category=None, goals=None, ignore=None):
 
 
 def start():
+    ThreadingHTTPServer.allow_reuse_address = sys.platform != "win32"      # on Windows this would let two copies share the port
     s = ThreadingHTTPServer(("127.0.0.1", config.PORT), Handler)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s

@@ -1,8 +1,6 @@
 """The background program: watches the active window, writes spans, warns, syncs."""
-import json, os, re, selectors, signal, socket, subprocess, sys, threading, time
-from pathlib import Path
-from . import browser, config, db, report, sync
-from .idle import Idle
+import re, signal, subprocess, sys, threading, time
+from . import browser, config, db, pair, report, sync, system
 
 TICK, SAVE, IDLE_AFTER, WATCH_MAX = 5, 15, 180, 90 * 60
 EXPORT, CLOUD = 300, 1800
@@ -13,67 +11,9 @@ def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
 
-class Hypr:
-    def __init__(self):
-        run = Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr"
-        sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
-        if not sig or not (run / sig).exists():
-            sig = max((p for p in run.iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime).name
-        self.dir = run / sig
-        self.events = socket.socket(socket.AF_UNIX)
-        self.events.connect(str(self.dir / ".socket2.sock"))
-        self.events.setblocking(False)
-
-    def active(self):
-        with socket.socket(socket.AF_UNIX) as s:
-            s.settimeout(2)
-            s.connect(str(self.dir / ".socket.sock"))
-            s.sendall(b"j/activewindow")
-            data = b""
-            while chunk := s.recv(65536):
-                data += chunk
-        w = json.loads(data or b"{}")
-        return (w.get("class") or w.get("initialClass") or "", w.get("title") or "") if w else None
-
-    def changed(self):
-        data = self.events.recv(65536)
-        if not data:
-            raise ConnectionError("Hyprland closed")
-        return any(k in data for k in (b"activewindow", b"windowtitle", b"closewindow"))
-
-
-class Media:
-    """What is playing, from any player or browser (MPRIS)."""
-    def __init__(self):
-        from gi.repository import Gio, GLib
-        self.G, self.bus = GLib, Gio.bus_get_sync(Gio.BusType.SESSION)
-        self.flags = Gio.DBusCallFlags.NO_AUTO_START
-
-    def _call(self, dest, path, iface, method, args=None):
-        return self.bus.call_sync(dest, path, iface, method, args, None, self.flags, 500, None).unpack()
-
-    def playing(self):
-        try:
-            for name in self._call("org.freedesktop.DBus", "/", "org.freedesktop.DBus", "ListNames")[0]:
-                if not name.startswith("org.mpris.MediaPlayer2.") or "playerctld" in name:
-                    continue
-                p = self._call(name, "/org/mpris/MediaPlayer2", "org.freedesktop.DBus.Properties", "GetAll",
-                               self.G.Variant("(s)", ("org.mpris.MediaPlayer2.Player",)))[0]
-                if p.get("PlaybackStatus") == "Playing":
-                    return p.get("Metadata", {}).get("xesam:title") or name.split(".")[3].title()
-        except self.G.Error:
-            pass
-        return None
-
-
-def notify(title, body, urgent=False):
-    subprocess.Popen(["notify-send", "-a", "Drift", "-i", "appointment-soon", "-u", "critical" if urgent else "normal", "-t", "15000", title, body],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-
-
 class Nudger:
     """Warns about a distracting run, and again sooner each time the warning is ignored."""
-    def __init__(self, send=notify):
+    def __init__(self, send=system.notify):
         self.send, self.count, self.due, self.budget_due = send, 0, 0.0, 0
         self.day = None
 
@@ -116,7 +56,7 @@ class Tracker:
         host = browser.pwa_host(cls)
         if not host and not browser.family(cls):
             return ("app", app, cat, "", SPINNER.sub("", title)[:300]), True
-        app = {"brave": "Brave", "google-chrome": "Chrome", "chromium": "Chromium", "firefox": "Firefox"}.get(browser.family(cls), app)
+        app = browser.NAMES.get(browser.family(cls), app)
         title, private = browser.clean(title)
         if private:
             return ("site", "Private window", "other", app, ""), True
@@ -223,29 +163,31 @@ def run():
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
-    server.start()
-    threading.Thread(target=background, args=(stop,), daemon=True).start()
-    hypr, idle = Hypr(), Idle(IDLE_AFTER)
     try:
-        media = Media()
-    except Exception as e:
-        log("no media info:", e)
-        media = None
-    t, nudge, nudged = Tracker(c, media), Nudger(), 0.0
-    sel = selectors.DefaultSelector()
-    sel.register(hypr.events, selectors.EVENT_READ, "win")
-    sel.register(idle, selectors.EVENT_READ, "idle")
+        server.start()
+    except OSError:
+        sys.exit("Drift is already running (or its port is taken).")
+    try:
+        pair.start()
+    except OSError as e:
+        log("phone sync:", e)
+    threading.Thread(target=background, args=(stop,), daemon=True).start()
+    try:
+        screen = system.backend(IDLE_AFTER)
+    except RuntimeError as e:
+        # The dashboard still shows the phone, and says what is wrong here.
+        log(e)
+        server.problem = str(e)
+        while not stop.wait(1):
+            pass
+        return
+    t, nudge, nudged, next_tick = Tracker(c, system.media()), Nudger(), 0.0, 0.0
     log("Drift is watching")
-    window, next_tick = hypr.active(), 0.0
     while not stop.is_set():
-        dirty = False
-        for key, _ in sel.select(max(0.0, min(TICK, next_tick - time.time()))):
-            dirty |= hypr.changed() if key.data == "win" else idle.poll()
+        changed = screen.wait(max(0.0, min(TICK, next_tick - time.time())))
         now = time.time()
-        if dirty:
-            window = hypr.active()
-        if dirty or now >= next_tick or next_tick - now > TICK:
-            t.tick(now, idle.idle, window)
+        if changed or now >= next_tick or next_tick - now > TICK:
+            t.tick(now, screen.idle(), screen.window())
             next_tick = now + TICK
         if now - nudged >= 20:
             nudged = now

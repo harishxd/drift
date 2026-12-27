@@ -1,9 +1,9 @@
 import json, os, sqlite3, sys, tempfile, time, unittest
 from pathlib import Path
 TMP = tempfile.mkdtemp()
-os.environ.update(DRIFT_DATA=TMP, DRIFT_SYNC=TMP + "/sync")
+os.environ.update(DRIFT_DATA=TMP, DRIFT_SYNC=TMP + "/sync", DRIFT_PORT="18377")
 sys.path.insert(0, str(Path(__file__).parents[1] / "laptop"))
-from drift import browser, config, db, mcp, report, server, sync, tracker  # noqa: E402
+from drift import browser, config, db, mcp, pair, report, server, sync, tracker  # noqa: E402
 
 NOON = db.day_start(-1) + 12 * 3600
 FOOT = ("foot", "◐ Fix the bug")
@@ -121,6 +121,12 @@ class Rules(Base):
             ("instagram.com", "/direct/inbox", "", ("Instagram DMs", "chat"))]:
             self.assertEqual(config.site_info(host, path, title), want)
 
+    def test_window_titles(self):
+        for title, want in [("A - B - Brave", ("A - B", False)), ("(3) X - YouTube - Google Chrome", ("X - YouTube", False)),
+                            ("Page and 4 more pages - Personal - Microsoft\u200b Edge", ("Page", False)),
+                            ("Bank - [InPrivate] - Microsoft\u200b Edge", ("Bank - [InPrivate]", True)), ("P — Mozilla Firefox Private Browsing", ("P", True))]:
+            self.assertEqual(browser.clean(title), want)
+
     def test_change_applies_to_the_past(self):
         self.add("laptop", NOON, 10, "Steam", "drift")
         server.change(category=("Steam", "other"))
@@ -222,6 +228,72 @@ class Sync(Base):
         for secret in ("Amma", "odd-site", "Odd title", "My private chat"):
             self.assertNotIn(secret, text)
         self.assertIn("Other websites", text)
+
+
+class Pairing(Base):
+    def test_sync_over_the_network(self):
+        import gzip, socket
+        pair.PORT = 18378
+        c = pair.offer()["code"]
+        self.assertEqual(len(c), 26)
+        config.write_json(config.SYNC / "laptop.json", {"v": 1, "hello": "phone"})
+        def ask(code, payload):
+            with socket.create_connection(("127.0.0.1", 18378), 5) as s:
+                msg = pair.seal(code, b"phone", gzip.compress(json.dumps(payload).encode()))
+                pair.send(s, msg)
+                try:
+                    return json.loads(gzip.decompress(pair.unseal(code, b"laptop", pair.receive(s), msg[:16])))
+                except ConnectionError:
+                    return None
+        self.assertIsNone(ask("A" * 26, Sync.phone))
+        self.assertFalse((config.SYNC / "phone.json").exists())
+        self.assertEqual(ask(c, Sync.phone)["hello"], "phone")
+        self.assertTrue(sync.import_phone(self.c))
+        self.assertIsNone(ask(c, {"v": 1, "device": "phone", "updated": 5, "names": [], "spans": [[1, 1, 7]]}))
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
+            u.settimeout(2)
+            u.sendto(b"DRIFT? " + pair.ident(c).encode(), ("127.0.0.1", 18378))
+            self.assertEqual(u.recv(99), b"DRIFT! " + pair.ident(c).encode())
+
+    def test_changed_message_is_refused(self):
+        m = bytearray(pair.seal("K" * 26, b"phone", b"hello there"))
+        self.assertEqual(pair.unseal("K" * 26, b"phone", bytes(m)), b"hello there")
+        with self.assertRaises(ValueError):
+            pair.unseal("K" * 26, b"laptop", bytes(m))
+        m[20] ^= 1
+        with self.assertRaises(ValueError):
+            pair.unseal("K" * 26, b"phone", bytes(m))
+
+    def test_same_words_as_the_phone_app(self):
+        # The Android app has the same fixed example in its own self-check.
+        self.assertEqual(pair.ident("ABCDEFGHIJKLMNOPQRSTUVWXYZ"), "9edc7c787d2a2a17")
+
+
+class Web(Base):
+    def test_only_our_own_page_may_ask(self):
+        import http.client
+        s = server.start()
+        def ask(method, path, headers, body=None):
+            h = http.client.HTTPConnection("127.0.0.1", s.server_port, timeout=5)
+            h.putrequest(method, path, skip_host=True)
+            for k, v in {"Host": f"127.0.0.1:{s.server_port}", **headers}.items():
+                h.putheader(k, v)
+            h.putheader("Content-Length", str(len(body or "")))
+            h.endheaders((body or "").encode())
+            r = h.getresponse()
+            return r.status, r.read()
+        rpc = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        try:
+            self.assertEqual(ask("GET", "/api/data", {})[0], 200)
+            self.assertEqual(ask("GET", "/", {})[0], 200)
+            self.assertEqual(ask("GET", "/api/data", {"Host": "evil.example"})[0], 403)
+            self.assertEqual(ask("GET", "/../laptop/drift/db.py", {})[0], 404)
+            self.assertEqual(ask("POST", "/api/mcp", {}, rpc)[0], 403)
+            self.assertEqual(len(json.loads(ask("POST", "/api/mcp", {"X-Drift": "1"}, rpc)[1])["result"]["tools"]), len(mcp.TOOLS))
+            self.assertEqual(ask("POST", "/api/rules", {"X-Drift": "1"}, '{"goals":{"drift_minutes":-4}}')[0], 400)
+        finally:
+            s.shutdown()
+            s.server_close()
 
 
 class Connector(Base):

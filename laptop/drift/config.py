@@ -1,9 +1,10 @@
 """Paths, rules and category lookup."""
-import json, os, re, functools
+import json, os, re, functools, sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-DATA = Path(os.environ.get("DRIFT_DATA", Path.home() / ".local/share/drift"))
+ROOT = Path(getattr(sys, "_MEIPASS", None) or Path(__file__).resolve().parents[2])
+HOME = Path(os.environ["LOCALAPPDATA"]) / "Drift" if sys.platform == "win32" else Path.home() / ".local/share/drift"
+DATA = Path(os.environ.get("DRIFT_DATA", HOME))
 SYNC = Path(os.environ.get("DRIFT_SYNC", DATA / "sync"))      # shared with the phone by Syncthing
 CLOUD = DATA / "cloud"                                        # clone of the private summary repo
 DB = DATA / "drift.db"
@@ -16,13 +17,13 @@ def write_json(path, obj):
     """Never leaves a half-written file for Syncthing to pick up."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")))
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     os.replace(tmp, path)
 
 
 def user_rules():
     try:
-        return json.loads(USER_RULES.read_text())
+        return json.loads(USER_RULES.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -36,7 +37,7 @@ def _stamp():
 
 @functools.lru_cache(maxsize=2)
 def _load(_):
-    base = json.loads((ROOT / "web/rules.json").read_text())
+    base = json.loads((ROOT / "web/rules.json").read_text(encoding="utf-8"))
     mine = user_rules()
     base["goals"].update(mine.get("goals", {}))
     base["names"] = mine.get("names", {})      # shown name -> category, wins over everything

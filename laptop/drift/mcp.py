@@ -106,15 +106,20 @@ def handle(c, m):
     return None
 
 
+def answer(c, m):
+    """One JSON-RPC message in, one out (or None for a notification)."""
+    if not isinstance(m, dict) or "id" not in m:
+        return None
+    r = handle(c, m)
+    return {"jsonrpc": "2.0", "id": m["id"], **({"result": r} if r is not None else {"error": {"code": -32601, "message": "method not found"}})}
+
+
 def run():
     c = db.connect()
     for line in sys.stdin:
         try:
-            m = json.loads(line)
+            out = answer(c, json.loads(line))
         except ValueError:
             continue
-        if not isinstance(m, dict) or "id" not in m:
-            continue
-        r = handle(c, m)
-        out = {"jsonrpc": "2.0", "id": m["id"], **({"result": r} if r is not None else {"error": {"code": -32601, "message": "method not found"}})}
-        print(json.dumps(out, ensure_ascii=False), flush=True)
+        if out:
+            print(json.dumps(out), flush=True)

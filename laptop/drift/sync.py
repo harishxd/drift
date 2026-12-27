@@ -26,7 +26,7 @@ def export(c, days=DAYS, now=None):
 
 def load_phone():
     try:
-        d = json.loads((config.SYNC / "phone.json").read_text())
+        d = json.loads((config.SYNC / "phone.json").read_text(encoding="utf-8"))
         return d if isinstance(d, dict) and d.get("v") == 1 else None
     except (OSError, ValueError):
         return None
@@ -113,8 +113,8 @@ def push_cloud(c, now=None):
         if off and not s["screen_time_seconds"]:
             continue
         config.write_json(config.CLOUD / "days" / f"{day}.json", dict(s, date=day, goals=goals))
-        (config.CLOUD / "days" / f"{day}.md").write_text(markdown(day, s, goals, now, phone_at))
-    (config.CLOUD / "TODAY.md").write_text(markdown(day, s, goals, now, phone_at))
+        (config.CLOUD / "days" / f"{day}.md").write_text(markdown(day, s, goals, now, phone_at), encoding="utf-8")
+    (config.CLOUD / "TODAY.md").write_text(markdown(day, s, goals, now, phone_at), encoding="utf-8")
     git("add", "-A")
     if git("diff", "--cached", "--quiet", check=False).returncode:
         # Not the user's own address, so these don't fill up the GitHub contribution graph.
