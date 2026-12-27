@@ -16,6 +16,8 @@ StyledRect {
     property color accent: Colours.palette.m3primary
     property color quiet: Colours.palette.m3secondaryContainer
     property bool open // The bars grow when the panel opens
+    property int pointed: -1 // The day under the pointer, from the left
+    readonly property int told: pointed >= 0 ? pointed : 6 - back // Only one time is shown, or two could touch
     readonly property int inset: 7 // Room for the time over the first and last bar
     readonly property var times: ScreenTime.days.map(d => app ? d.apps.find(a => a.name === app)?.seconds ?? 0 : d.total)
     readonly property real biggest: Math.max(app ? 600 : 3600, ...times)
@@ -51,6 +53,17 @@ StyledRect {
             id: plot
 
             readonly property real room: height - 24 // Space above the bars for the time
+            // The average line, with a gap if the time is in the way
+            readonly property var dashes: {
+                const y = Math.round(height - room * root.average / root.biggest) + 0.5;
+                const day = columns.count === 7 ? columns.itemAt(root.told) : null;
+                const text = height - (day?.tall ?? 0) - 3; // Where the time ends, just above the bar
+                const middle = root.inset + (root.told + 0.5) * (width - root.inset * 2) / 7;
+                const half = (day?.textWidth ?? 0) / 2 + 5;
+                const inWay = day && y < text + 1 && y > text - day.textHeight;
+                const parts = inWay ? [[0, middle - half], [middle + half, width]] : [[0, width]];
+                return parts.filter(p => p[1] - p[0] > 4).map(p => p.map(x => Qt.point(x, y)));
+            }
 
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -67,12 +80,9 @@ StyledRect {
                     fillColor: "transparent"
                     strokeStyle: ShapePath.DashLine
                     dashPattern: [4, 5]
-                    startX: 0
-                    startY: Math.round(plot.height - plot.room * root.average / root.biggest) + 0.5
 
-                    PathLine {
-                        relativeX: plot.width
-                        relativeY: 0
+                    PathMultiline {
+                        paths: plot.dashes
                     }
                 }
             }
@@ -84,6 +94,8 @@ StyledRect {
                 spacing: 0
 
                 Repeater {
+                    id: columns
+
                     model: 7
 
                     Item {
@@ -93,6 +105,9 @@ StyledRect {
                         readonly property int back: 6 - index
                         readonly property real time: root.times[index] ?? 0
                         readonly property bool current: root.back === back
+                        readonly property real tall: Math.max(8, plot.room * time / root.biggest)
+                        readonly property real textWidth: label.implicitWidth
+                        readonly property real textHeight: label.implicitHeight
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -103,32 +118,25 @@ StyledRect {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             implicitWidth: 34
-                            implicitHeight: root.open ? Math.max(8, plot.room * column.time / root.biggest) : 8
+                            implicitHeight: root.open ? column.tall : 8
                             radius: Math.min(width / 2, Tokens.rounding.medium)
-                            color: column.current ? root.accent : mouse.containsMouse ? Colours.palette.m3secondary : root.quiet
+                            color: column.current ? root.accent : root.pointed === column.index ? Colours.palette.m3secondary : root.quiet
 
                             Behavior on implicitHeight {
                                 Anim {}
                             }
                         }
 
-                        StyledRect {
+                        StyledText {
+                            id: label
+
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: bar.top
                             anchors.bottomMargin: 3
-                            implicitWidth: time.implicitWidth + 4
-                            implicitHeight: time.implicitHeight
-                            color: root.color // Keeps the average line from running through the text
-                            opacity: column.current || mouse.containsMouse ? 1 : 0
-
-                            StyledText {
-                                id: time
-
-                                anchors.centerIn: parent
-                                text: ScreenTime.format(column.time)
-                                color: column.current ? root.accent : Colours.palette.m3onSurface
-                                font: Tokens.font.label.medium
-                            }
+                            text: ScreenTime.format(column.time)
+                            color: column.current ? root.accent : Colours.palette.m3onSurface
+                            font: Tokens.font.label.medium
+                            opacity: root.told === column.index ? 1 : 0
 
                             Behavior on opacity {
                                 Anim {
@@ -138,13 +146,17 @@ StyledRect {
                         }
 
                         MouseArea {
-                            id: mouse
-
                             anchors.fill: parent
                             anchors.bottomMargin: -26
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.picked(column.back)
+                            onContainsMouseChanged: {
+                                if (containsMouse)
+                                    root.pointed = column.index;
+                                else if (root.pointed === column.index)
+                                    root.pointed = -1;
+                            }
                         }
                     }
                 }
