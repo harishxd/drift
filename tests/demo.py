@@ -5,13 +5,16 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "laptop"))
 from drift import db  # noqa: E402
 random.seed(4)
 L = [["Terminal", "focus", "app", ""], ["Claude", "focus", "site", "Brave"], ["YouTube", "drift", "site", "Brave"], ["ONLYOFFICE", "focus", "app", ""], ["WhatsApp", "chat", "site", "Brave"], ["YouTube Shorts", "drift", "site", "Brave"], ["Google", "other", "site", "Brave"], ["LeetCode", "focus", "site", "Brave"]]
-P = [["Instagram", "drift", "app", ""], ["WhatsApp", "chat", "app", ""], ["YouTube", "drift", "app", ""], ["Chrome", "other", "app", ""], ["Alder", "focus", "app", ""]]
-T = ["Demo video with quite a long title that has to be cut off somewhere on a phone", "Demo page", "<img src=x onerror=alert(1)>"]
+P = [["Instagram", "drift", "app", ""], ["WhatsApp", "chat", "app", ""], ["YouTube", "drift", "app", ""], ["Chrome", "other", "app", ""], ["Kindle", "focus", "app", ""]]
+PAGES = {"Claude": ["Explain recursion with an example", "Plan my week"], "YouTube": ["Binary search in 10 minutes", "I built a tiny house in 30 days, and it went differently than I had planned"],
+         "WhatsApp": ["WhatsApp"], "YouTube Shorts": ["YouTube Shorts"], "Google": ["python sort by key - Google Search", "weather tomorrow - Google Search"], "LeetCode": ["Two Sum", "Merge Intervals"]}
+T = [t for v in PAGES.values() for t in v]
+if "odd" in sys.argv: T = ["<img src=x onerror=alert(1)>"] * len(T)      # titles are never run as code
 def fill(names, a, b, on, weights):
     out, t = [], a
     while t < b:
         d = random.choice([40, 120, 300, 700, 1500]); n = random.choices(range(len(names)), weights)[0]
-        if random.random() < on: out.append([int(t), min(d, int(b - t)), n, random.randrange(3) if names[n][2] == "site" else -1])
+        if random.random() < on: out.append([int(t), min(d, int(b - t)), n, random.choice([T.index(t) if "odd" not in sys.argv else 0 for t in PAGES[names[n][0]]]) if names[n][2] == "site" else -1])
         t += d + random.choice([0, 0, 60, 900])
     return out
 now, ls, ps, un, ca = time.time(), [], [], [], []
@@ -23,4 +26,4 @@ for i in range(-29, 1):
     ca += [[int(s + h * 3600), random.choice([0, 95, 640]), random.choice(["incoming", "outgoing"]), w] for h, w in ((11, "Demo person"), (18, "Unknown number"))]
 ca = [c if c[1] else [c[0], 0, "missed", c[3]] for c in ca if c[0] < now]
 base = {"v": 1, "updated": int(now), "goals": {"drift_minutes": 60, "warn_streak": 10}, "categories": {}}
-print(json.dumps({"host": sys.argv[1] if len(sys.argv) > 1 else "laptop", "laptop": dict(base, device="laptop", names=L, titles=T, spans=ls, media=[]), "phone": dict(base, device="phone", names=P, titles=[], spans=ps, unlocks=[u for u in un if u < now], calls=ca)}))
+print(json.dumps({"host": "phone" if "phone" in sys.argv else "laptop", "laptop": dict(base, device="laptop", names=L, titles=T, spans=ls, media=[]), "phone": dict(base, device="phone", names=P, titles=[], spans=ps, unlocks=[u for u in un if u < now], calls=ca)}))
