@@ -48,7 +48,7 @@ Android already records when each app opens and closes. After you allow "usage a
 
 Every app and site is Focus, Chat, **Distracting** or Other. The starting list is in `web/rules.json`. If one is wrong, click the app in the laptop dashboard and choose another group. The phone follows.
 
-On the dashboard, orange is distracting and blue is everything else.
+On the dashboard, the bars show your three biggest apps and grey for everything else. The **Apps / Focus** switch at the top of the card changes them to focus (blue), distracting (orange) and the rest (grey).
 
 ## 4. Warnings
 

@@ -25,4 +25,4 @@ Sources: [ActivityWatch comparison](https://activitywatch.net/blog/comparing-tim
 
 ## Design
 
-Version 1.1 follows the plain style of the usage screens built into phones: the date and one big number first, a week you can tap through, then your apps. Tabs hold the timeline with start and end times, and calls.
+The design follows the plain style of the usage screens built into phones: the date and one big number first, a week you can tap through, then your apps. Tabs hold the timeline with start and end times, and calls.
