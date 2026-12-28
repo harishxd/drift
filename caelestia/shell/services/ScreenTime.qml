@@ -19,6 +19,7 @@ Singleton {
     property var icons: ({})
     property real now
     property real phoneAt // When the phone last sent its data
+    property int driftLimit // Seconds of distracting apps a day that the user allows. 0: not known
     property bool recording: true // Whether Drift is running on this laptop
     readonly property bool phoneLate: phoneAt > 0 && now - phoneAt > 3600
 
@@ -42,6 +43,7 @@ Singleton {
             now = data.now;
             phoneAt = data.phone_at;
             recording = data.recording;
+            driftLimit = data.drift_limit ?? 0;
             views = Object.assign({
                 both: {
                     average: data.average,

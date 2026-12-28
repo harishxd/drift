@@ -5,6 +5,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "caelestia/install.py"
 spec = importlib.util.spec_from_file_location("install", SCRIPT)
 tab = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tab)
+WINDOW = f"StyledWindow {{\n    WlrLayershell.keyboardFocus: {tab.TYPING[0][0]}\n}}\n"
 PANEL = "Item {\n" + tab.CHANGES[0][0] + "}\nItem {\n" + tab.CHANGES[1][0] + "}\n"
 
 
@@ -18,7 +19,9 @@ class Installer(unittest.TestCase):
         (self.stock / "modules/dashboard").mkdir(parents=True)
         (self.stock / "services").mkdir()
         (self.stock / "shell.qml").write_text("ShellRoot {}\n")
+        (self.stock / "modules/drawers").mkdir()
         (self.stock / tab.PANEL).write_text(PANEL)
+        (self.stock / tab.WINDOW).write_text(WINDOW)
         (t / "home").mkdir()
         (t / "bin").mkdir()
         for n in ("systemctl", "notify-send"):
@@ -41,8 +44,10 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.run_it().returncode, 0)
         panel = (self.copy / tab.PANEL).read_text()
         self.assertIn('text: "Screen time"', panel)
+        self.assertIn('text: "Focus"', panel)
         self.assertNotIn("eather", panel)
-        for f in ("services/ScreenTime.qml", "modules/dashboard/ScreenTimeTab.qml", "modules/dashboard/ScreenTimeLoader.qml", "shell.qml"):
+        self.assertIn("FocusTimer.typingOn", (self.copy / tab.WINDOW).read_text())
+        for f in ("services/ScreenTime.qml", "modules/dashboard/ScreenTimeTab.qml", "modules/dashboard/ScreenTimeLoader.qml", "services/FocusTimer.qml", "modules/dashboard/FocusTab.qml", "shell.qml"):
             self.assertTrue((self.copy / f).is_file(), f)
         self.assertEqual((self.stock / tab.PANEL).read_text(), PANEL)      # the shell itself stays as it was
         self.assertEqual(self.run_it("--remove").returncode, 0)
@@ -97,6 +102,19 @@ class Installer(unittest.TestCase):
             self.assertIn("notify-send", (self.t / "calls").read_text())
             (self.stock / tab.PANEL).write_text(PANEL)
             self.assertEqual(sorted(p.name for p in self.copy.parent.iterdir()), [])
+
+    def test_own_additions(self):
+        own = self.t / "home/.config/drift/caelestia.d"
+        own.mkdir(parents=True)
+        for name, text in (("10-good", '#!/bin/sh\necho hi > "$1/added"\n'), ("20-bad", "#!/bin/sh\nexit 1\n"), ("notes.txt", "not a program")):
+            (own / name).write_text(text)
+            (own / name).chmod(0o644 if name == "notes.txt" else 0o755)
+        self.assertEqual(self.run_it().returncode, 0)
+        self.assertEqual((self.copy / "added").read_text(), "hi\n")
+        self.assertIn("20-bad", (self.t / "calls").read_text())
+        (own / "10-good").write_text('#!/bin/sh\necho new > "$1/added"\n')      # a change there makes a new copy
+        self.assertEqual(self.run_it("--renew").returncode, 0)
+        self.assertEqual((self.copy / "added").read_text(), "new\n")
 
     def test_someone_elses_copy_is_left_alone(self):
         self.copy.mkdir(parents=True)

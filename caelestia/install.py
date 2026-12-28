@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Puts a Screen time tab in the drop-down panel of the Caelestia shell, in the place of Weather.
+"""Puts a Screen time and a Focus tab in the drop-down panel of the Caelestia shell, in the place of Weather.
 
     python3 install.py            put it in, or renew it after getting a newer Drift
     python3 install.py --remove   take it out
 
 Caelestia itself is not changed. It looks in ~/.config/quickshell/caelestia before /etc/xdg, so this makes a
-copy there with the tab added. When Caelestia is updated, the copy is made again. If the tab does not fit the
+copy there with the tabs added. When Caelestia is updated, the copy is made again. If the tabs do not fit the
 new version, the copy is deleted and you have the normal shell back, with Weather.
 
 A bar that is running is left alone, so everything here shows at the next login. Commands like "caelestia shell -r"
-find the bar by its folder: if that changed under a running bar, they would start a second one on top of it."""
+find the bar by its folder: if that changed under a running bar, they would start a second one on top of it.
+
+Your own additions to the shell: programs in ~/.config/drift/caelestia.d are run with the folder of each new copy."""
 import hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
@@ -20,7 +22,9 @@ MARK = ".drift-tab"      # in every copy made here, so that nobody else's is eve
 KEEP = Path.home() / ".local/share/drift/caelestia"      # this script and the tab, for renewing the copy later
 UNITS = CONFIG / "systemd/user"
 LOCK = Path(os.environ.get("DRIFT_PACMAN_LOCK", "/var/lib/pacman/db.lck"))
+OWN = CONFIG / "drift/caelestia.d"
 PANEL = "modules/dashboard/Content.qml"
+WINDOW = "modules/drawers/ContentWindow.qml"
 CHANGES = [("""                component: weatherComponent,
                 iconName: "cloud",
                 text: Tr.tr("Weather"),
@@ -28,6 +32,12 @@ CHANGES = [("""                component: weatherComponent,
 """, """                component: screenTimeComponent,
                 iconName: "hourglass_top",
                 text: "Screen time",
+                enabled: true
+            },
+            {
+                component: focusComponent,
+                iconName: "timer",
+                text: "Focus",
                 enabled: true
 """), ("""                id: weatherComponent
 
@@ -37,7 +47,18 @@ CHANGES = [("""                component: weatherComponent,
                 ScreenTimeLoader {
                     screenState: root.screenState
                 }
+            }
+
+            Component {
+                id: focusComponent
+
+                FocusLoader {
+                    screenState: root.screenState
+                }
 """)]
+# The panel normally never gets the keyboard. Now it does while a task is typed
+TYPING = [("screenState.launcher || screenState.session ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None",
+           "screenState.launcher || screenState.session ? WlrKeyboardFocus.OnDemand : FocusTimer.typingOn === screenState && screenState.dashboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None")]
 
 
 def stock():
@@ -66,9 +87,9 @@ def drop():
 
 
 def state(shell):
-    """Changes when the shell or the tab does"""
+    """Changes when the shell, a tab or an own addition does"""
     h = hashlib.sha256()
-    for root in (shell, HERE):
+    for root in (shell, HERE, OWN):
         for f in sorted(p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
             s = f.stat()
             h.update(f"{f.relative_to(root)} {s.st_size} {s.st_mtime_ns}\n".encode())
@@ -83,12 +104,25 @@ def build(shell, new):
             raise ValueError(f"Caelestia now has its own {to.name}")
         to.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(f, to)
-    text = (new / PANEL).read_text(encoding="utf-8")
-    for old, own in CHANGES:
-        if text.count(old) != 1:
-            raise ValueError("the panel has changed")
-        text = text.replace(old, own)
-    (new / PANEL).write_text(text, encoding="utf-8")
+    for name, changes in ((PANEL, CHANGES), (WINDOW, TYPING)):
+        text = (new / name).read_text(encoding="utf-8")
+        for old, own in changes:
+            if text.count(old) != 1:
+                raise ValueError("the panel has changed")
+            text = text.replace(old, own)
+        (new / name).write_text(text, encoding="utf-8")
+    for f in sorted(p for p in OWN.glob("*") if p.is_file() and os.access(p, os.X_OK)):
+        try:
+            subprocess.run([str(f), str(new)], check=True, timeout=60, stdout=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            tell(f"{f.name} does not fit this version of Caelestia and was left out.")
+
+
+def tell(say):
+    try:
+        subprocess.run(["notify-send", "-a", "Drift", "Caelestia tabs", say], timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def renew():
@@ -113,13 +147,10 @@ def renew():
         shutil.rmtree(new, ignore_errors=True)
         if not in_use(COPY):      # if it is, the next login does this
             drop()      # the normal shell is always better than an old copy
-        say = f"The screen time tab does not fit this version of Caelestia: {problem}. The normal shell is used."
-        try:
-            subprocess.run(["notify-send", "-a", "Drift", "Screen time tab", say], timeout=10)
-        except (OSError, subprocess.SubprocessError):
-            pass
+        say = f"The screen time and focus tabs do not fit this version of Caelestia: {problem}. The normal shell is used."
+        tell(say)
         sys.exit(say)
-    if in_use(shell):      # then the next login does it, now it was only to see whether the tab fits
+    if in_use(shell):      # then the next login does it, now it was only to see whether the tabs fit
         shutil.rmtree(new)
         return
     if ours():
@@ -135,7 +166,7 @@ def systemctl(*args):
 def at_login(how):
     UNITS.mkdir(parents=True, exist_ok=True)
     (UNITS / "drift-caelestia.service").write_text(f"""[Unit]
-Description=Screen time tab in Caelestia
+Description=Screen time and focus tabs in Caelestia
 # Runs next to the login and never holds it up
 DefaultDependencies=no
 
@@ -163,11 +194,12 @@ def install():
     renew()
     at_login("--renew")
     (UNITS / "drift-caelestia.path").write_text(f"""[Unit]
-Description=Renew the screen time tab when Caelestia is updated
+Description=Renew the tabs when Caelestia is updated
 
 [Path]
 PathChanged={shell}/shell.qml
 PathChanged={shell}/{PANEL}
+PathChanged={shell}/{WINDOW}
 
 [Install]
 WantedBy=default.target
@@ -175,7 +207,7 @@ WantedBy=default.target
     systemctl("daemon-reload")
     systemctl("enable", "-q", "drift-caelestia.service")
     systemctl("enable", "-q", "--now", "drift-caelestia.path")
-    print("Done. The Screen time tab is there the next time you log in.")
+    print("Done. The Screen time and Focus tabs are there the next time you log in.")
 
 
 def remove():
