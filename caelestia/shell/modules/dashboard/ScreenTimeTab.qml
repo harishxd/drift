@@ -136,8 +136,11 @@ Item {
     implicitWidth: 1129
     implicitHeight: 440
 
-    Ref {
-        service: ScreenTime
+    Loader {
+        active: root.visible // Asks for new numbers only while it can be seen
+        sourceComponent: Ref {
+            service: ScreenTime
+        }
     }
 
     RowLayout {
