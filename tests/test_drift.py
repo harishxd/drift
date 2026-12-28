@@ -178,7 +178,6 @@ class Reports(Base):
         self.assertEqual(len(g["days"]), 7)
         d = g["days"][-2]
         self.assertEqual((d["total"], d["phone"], d["laptop"]), (100 * 60, 70 * 60, 60 * 60))
-        self.assertEqual((d["drift"], g["days"][-1]["drift"], g["drift_limit"] % 60), (600, 0, 0))
         self.assertEqual([(a["name"], a["device"], a["seconds"]) for a in d["apps"]], [("WhatsApp", "both", 7200), ("Instagram", "phone", 600)])
         self.assertEqual((sum(d["hours"]), d["hours"][12:15]), (6000, [1800, 3600, 600]))
         self.assertEqual(d["apps"][1]["hours"][13:16], [0, 600, 0])

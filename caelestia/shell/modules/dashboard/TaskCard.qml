@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 
-import "../screentime"
+import "screentime"
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -14,7 +14,7 @@ StyledRect {
     id: root
 
     property ScreenState screenState
-    readonly property int open: FocusTimer.tasks.filter(t => !t.done).length
+    readonly property int open: TodoList.tasks.filter(t => !t.done).length
 
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.extraLarge
@@ -27,14 +27,14 @@ StyledRect {
         CardTitle {
             icon: "checklist"
             text: "To do"
-            note: note.hovered ? "Open the note" : !FocusTimer.tasks.length ? "" : root.open ? `${root.open} left` : "All done"
+            note: note.hovered ? "Open the note" : !TodoList.tasks.length ? "" : root.open ? `${root.open} left` : "All done"
 
             SmallButton {
                 id: note
 
                 icon: "open_in_new"
                 onClicked: {
-                    FocusTimer.openList();
+                    TodoList.openList();
                     if (root.screenState)
                         root.screenState.dashboard = false;
                 }
@@ -58,10 +58,10 @@ StyledRect {
                 topPadding: 0
                 bottomPadding: 0
                 placeholderText: "Add a task, then press Enter"
-                text: FocusTimer.draft
-                onTextEdited: FocusTimer.draft = text
+                text: TodoList.draft
+                onTextEdited: TodoList.draft = text
                 onPressed: {
-                    FocusTimer.typingOn = root.screenState;
+                    TodoList.typingOn = root.screenState;
                     forceActiveFocus();
                 }
                 onActiveFocusChanged: {
@@ -71,8 +71,8 @@ StyledRect {
                         stop();
                 }
                 onAccepted: {
-                    if (FocusTimer.add(text)) {
-                        FocusTimer.draft = "";
+                    if (TodoList.add(text)) {
+                        TodoList.draft = "";
                         text = "";
                     }
                 }
@@ -84,8 +84,8 @@ StyledRect {
 
                 function stop(): void {
                     had = false;
-                    if (FocusTimer.typingOn === root.screenState)
-                        FocusTimer.typingOn = null;
+                    if (TodoList.typingOn === root.screenState)
+                        TodoList.typingOn = null;
                 }
 
                 HoverHandler {
@@ -112,7 +112,7 @@ StyledRect {
             fadeAmount: 0.08
             spacing: 2
             model: ScriptModel {
-                values: [...FocusTimer.tasks.filter(t => !t.done), ...FocusTimer.tasks.filter(t => t.done).reverse()]
+                values: [...TodoList.tasks.filter(t => !t.done), ...TodoList.tasks.filter(t => t.done).reverse()]
             }
 
             delegate: StyledRect {
@@ -127,7 +127,7 @@ StyledRect {
 
                 StateLayer {
                     radius: row.radius
-                    onClicked: FocusTimer.edit(row.modelData, false)
+                    onClicked: TodoList.edit(row.modelData, false)
                 }
 
                 HoverHandler {
@@ -169,7 +169,7 @@ StyledRect {
                         type: IconButton.Text
                         font: Tokens.font.icon.small
                         padding: Tokens.padding.small
-                        onClicked: FocusTimer.edit(row.modelData, true)
+                        onClicked: TodoList.edit(row.modelData, true)
                     }
                 }
             }
@@ -179,9 +179,9 @@ StyledRect {
     Notice {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: 40
-        visible: !FocusTimer.tasks.length
-        icon: FocusTimer.listFailed ? "error" : "task_alt"
-        title: FocusTimer.listFailed ? "The note could not be read" : "Nothing to do"
-        text: FocusTimer.listFailed ? FocusTimer.listPath : "Write down what this round is for."
+        visible: !TodoList.tasks.length
+        icon: TodoList.listFailed ? "error" : "task_alt"
+        title: TodoList.listFailed ? "The note could not be read" : "Nothing to do"
+        text: TodoList.listFailed ? TodoList.listPath : "Write down what comes next."
     }
 }

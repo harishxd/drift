@@ -6,7 +6,7 @@ spec = importlib.util.spec_from_file_location("install", SCRIPT)
 tab = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tab)
 WINDOW = f"StyledWindow {{\n    WlrLayershell.keyboardFocus: {tab.TYPING[0][0]}\n}}\n"
-PANEL = "Item {\n" + tab.CHANGES[0][0] + "}\nItem {\n" + tab.CHANGES[1][0] + "}\n"
+PANEL = "Item {\n" + tab.CHANGES[0][0] + "}\n" + tab.VIEW[0] + "old view\n" + tab.VIEW[1] + tab.CHANGES[2][0] + "Item {\n" + tab.CHANGES[1][0] + "}\n" + tab.SLIDE
 
 
 @unittest.skipIf(sys.platform == "win32", "Caelestia is Linux only")
@@ -44,10 +44,13 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.run_it().returncode, 0)
         panel = (self.copy / tab.PANEL).read_text()
         self.assertIn('text: "Screen time"', panel)
-        self.assertIn('text: "Focus"', panel)
+        self.assertIn("TaskDashLoader {", panel)
+        self.assertIn("PaneView {", panel)
+        for gone in ("old view", "contentX", "Flickable"):
+            self.assertNotIn(gone, panel)
         self.assertNotIn("eather", panel)
-        self.assertIn("FocusTimer.typingOn", (self.copy / tab.WINDOW).read_text())
-        for f in ("services/ScreenTime.qml", "modules/dashboard/ScreenTimeTab.qml", "modules/dashboard/ScreenTimeLoader.qml", "services/FocusTimer.qml", "modules/dashboard/FocusTab.qml", "shell.qml"):
+        self.assertIn("TodoList.typingOn", (self.copy / tab.WINDOW).read_text())
+        for f in ("services/ScreenTime.qml", "modules/dashboard/ScreenTimeTab.qml", "modules/dashboard/ScreenTimeLoader.qml", "services/TodoList.qml", "modules/dashboard/TaskDash.qml", "shell.qml"):
             self.assertTrue((self.copy / f).is_file(), f)
         self.assertEqual((self.stock / tab.PANEL).read_text(), PANEL)      # the shell itself stays as it was
         self.assertEqual(self.run_it("--remove").returncode, 0)

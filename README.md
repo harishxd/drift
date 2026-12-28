@@ -39,15 +39,15 @@ If your Linux desktop uses the [Caelestia shell](https://github.com/caelestia-do
 
 Install Drift first, then run `python3 caelestia/install.py`, log out and log in again. The three buttons under the ring show both devices together, only the mobile, or only the laptop. Point at an app to see when you used it, click it to see its week, and click a day to look at that day.
 
-You also get a Focus tab: a focus timer that goes on with the panel closed, a to-do list, and today's distracting time next to your limit.
+Your Dashboard gets a to-do list, in the place of the weather and the three small meters that Performance has too. Changing tabs is smoother as well: the panel slides straight to the tab you click, while Caelestia slides past every tab in between and builds each of them on the way.
 
-![Focus tab in Caelestia](docs/focus.png)
+![Dashboard with a to-do list](docs/dashboard.png)
 
 *(Made-up data.)*
 
 The to-do list is a normal Markdown note with `- [ ]` lines, at `~/.local/share/drift/Focus list.md`. To use your own note, for example one in Obsidian, put `{"todo": "~/path/to/note.md"}` in `~/.local/share/drift/focus.json` before you log in. The rest of the note is left as it is.
 
-Caelestia's own files are not changed. When Caelestia is updated the tabs are put in again by themselves, and if they don't fit the new version you get the normal panel back. Take them out with `python3 caelestia/install.py --remove`. Tested with Caelestia 2.5.0. Programs in `~/.config/drift/caelestia.d` are run with the folder of each new copy, for your own changes to the shell.
+Caelestia's own files are not changed. When Caelestia is updated it is all put in again by itself, and if it doesn't fit the new version you get the normal panel back. Take it out with `python3 caelestia/install.py --remove`. Tested with Caelestia 2.5.0. Programs in `~/.config/drift/caelestia.d` are run with the folder of each new copy, for your own changes to the shell.
 
 For other bars and widgets, `drift glance` prints the last 7 days as JSON: both devices together, and each of them alone.
 

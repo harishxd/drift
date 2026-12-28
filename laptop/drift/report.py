@@ -134,7 +134,6 @@ def glance(c, now=None, days=7, top=6):
                     for p, _, r in (load[j] for j in range(i - days, i)) if p >= fair]
             recorded = len(devices) > 1 or first.get(devices[0], b) < b
             out.append({"start": round(a), "total": round(union((r[1], r[2]) for r in data)) if recorded else None,      # None: not recorded yet
-                        "drift": round(union((r[1], r[2]) for r in data if r[5] == "drift")),      # distracting
                         "usual": round(sum(past) / len(past)) if past else None, "usual_days": len(past), "hours": [round(h) for h in hours],
                         "apps": [dict(n, seconds=round(n["seconds"]), hours=[round(h) for h in n["hours"]]) for n in sorted(apps.values(), key=lambda n: -n["seconds"])]})
         # Every app that is near the top on one of the days, on all of them: enough to show one app's week.
@@ -150,8 +149,7 @@ def glance(c, now=None, days=7, top=6):
         a, b, _ = load[i + 1 - days]
         day.update({d: alone[d]["days"][i]["total"] for d in alone})
         day["unlocks"] = alone["phone"]["days"][i]["unlocks"] = c.execute("SELECT count(*) FROM unlocks WHERE t>=? AND t<?", (a, b)).fetchone()[0]
-    return {"v": 1, "now": round(now), "phone_at": int(db.get(c, "phone_updated", 0)),
-            "drift_limit": config.rules()["goals"]["drift_minutes"] * 60, **both, "by_device": alone}
+    return {"v": 1, "now": round(now), "phone_at": int(db.get(c, "phone_updated", 0)), **both, "by_device": alone}
 
 
 def calls(c, a, b):
